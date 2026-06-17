@@ -1,8 +1,29 @@
-import { GlassCard } from "@/components/GlassCard";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { CheckCircle2, ArrowRight } from "lucide-react";
+import { CheckCircle2, ArrowRight, MapPin, Package, Phone, User } from "lucide-react";
 import { Link } from "wouter";
+
+const C = { text: "#0A0B14", mid: "rgba(10,11,20,0.55)", low: "rgba(10,11,20,0.38)", lowest: "rgba(10,11,20,0.28)" };
+
+function FieldLabel({ children }: { children: React.ReactNode }) {
+  return <label style={{ display: "block", fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: C.low, marginBottom: 8 }}>{children}</label>;
+}
+
+const inputStyle: React.CSSProperties = {
+  width: "100%",
+  background: "rgba(255,255,255,0.55)",
+  borderTop: "1px solid rgba(255,255,255,0.9)",
+  borderLeft: "1px solid rgba(255,255,255,0.7)",
+  borderRight: "1px solid rgba(0,0,0,0.07)",
+  borderBottom: "1px solid rgba(0,0,0,0.08)",
+  borderRadius: 13,
+  padding: "13px 16px",
+  color: C.text,
+  fontSize: 15,
+  fontFamily: "inherit",
+  outline: "none",
+  boxShadow: "inset 0 1px 0 rgba(255,255,255,1), 0 1px 3px rgba(0,0,0,0.04)",
+};
 
 export default function Quote() {
   const [submitted, setSubmitted] = useState(false);
@@ -10,97 +31,142 @@ export default function Quote() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setRefId(`FLW-2024-${Math.floor(1000 + Math.random() * 9000)}`);
+    setRefId(`FLW-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`);
     setSubmitted(true);
   };
 
   return (
-    <div className="container mx-auto px-6 md:px-12 py-12 max-w-3xl">
-      <div className="text-center mb-12">
-        <h1 className="text-4xl md:text-5xl font-bold mb-4">Post a Load</h1>
-        <p className="text-white/60">Fill out the details below to get instant quotes from our carrier network.</p>
-      </div>
+    <div style={{ maxWidth: 760, margin: "0 auto", padding: "60px 40px 100px", width: "100%" }}>
+      {/* Header */}
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} style={{ textAlign: "center", marginBottom: 48 }}>
+        <span className="chip" style={{ marginBottom: 16, display: "inline-flex" }}>INSTANT QUOTE</span>
+        <h1 style={{ fontSize: "clamp(32px,4vw,56px)", fontWeight: 900, letterSpacing: "-2px", color: C.text, marginTop: 14, marginBottom: 14 }}>
+          Post a Load
+        </h1>
+        <p style={{ fontSize: 17, color: C.mid }}>Fill out the details below to get instant quotes from our carrier network.</p>
+      </motion.div>
 
       <AnimatePresence mode="wait">
         {!submitted ? (
-          <motion.div
-            key="form"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.4 }}
-          >
-            <GlassCard heavy className="p-8 md:p-12">
-              <form onSubmit={handleSubmit} className="space-y-8">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-white/80">Pickup Location</label>
-                    <input required type="text" placeholder="City, State" className="w-full bg-black/20 border border-white/10 rounded-xl py-3 px-4 text-white placeholder:text-white/30 focus:outline-none focus:border-blue-500/50" />
+          <motion.div key="form" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.4 }}>
+            <div className="liquid-strong" style={{ padding: "40px 44px" }}>
+              <form onSubmit={handleSubmit}>
+                {/* Section: Route */}
+                <div style={{ marginBottom: 32 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20 }}>
+                    <div style={{ width: 30, height: 30, borderRadius: 9, background: "rgba(99,102,241,0.1)", borderTop: "1px solid rgba(99,102,241,0.3)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <MapPin size={14} color="#6366F1" />
+                    </div>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>Route Details</span>
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-white/80">Drop Location</label>
-                    <input required type="text" placeholder="City, State" className="w-full bg-black/20 border border-white/10 rounded-xl py-3 px-4 text-white placeholder:text-white/30 focus:outline-none focus:border-blue-500/50" />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-white/80">Load Type</label>
-                    <select className="w-full bg-black/20 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-blue-500/50 appearance-none">
-                      <option value="ftl">Full Truckload (FTL)</option>
-                      <option value="ptl">Part Truckload (PTL)</option>
-                      <option value="cold">Cold Chain</option>
-                    </select>
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-white/80">Weight (Tons)</label>
-                    <input required type="number" placeholder="e.g. 15" className="w-full bg-black/20 border border-white/10 rounded-xl py-3 px-4 text-white placeholder:text-white/30 focus:outline-none focus:border-blue-500/50" />
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+                    <div>
+                      <FieldLabel>Pickup Location</FieldLabel>
+                      <input required type="text" placeholder="City, State" style={inputStyle} />
+                    </div>
+                    <div>
+                      <FieldLabel>Drop Location</FieldLabel>
+                      <input required type="text" placeholder="City, State" style={inputStyle} />
+                    </div>
                   </div>
                 </div>
 
-                <div className="border-t border-white/10 pt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-white/80">Contact Name</label>
-                    <input required type="text" placeholder="Your Name" className="w-full bg-black/20 border border-white/10 rounded-xl py-3 px-4 text-white placeholder:text-white/30 focus:outline-none focus:border-blue-500/50" />
+                {/* Section: Load */}
+                <div style={{ marginBottom: 32, paddingTop: 24, borderTop: "1px solid rgba(0,0,0,0.06)" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20 }}>
+                    <div style={{ width: 30, height: 30, borderRadius: 9, background: "rgba(13,148,136,0.1)", borderTop: "1px solid rgba(13,148,136,0.3)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <Package size={14} color="#0D9488" />
+                    </div>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>Load Details</span>
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-white/80">Phone Number</label>
-                    <input required type="tel" placeholder="+91" className="w-full bg-black/20 border border-white/10 rounded-xl py-3 px-4 text-white placeholder:text-white/30 focus:outline-none focus:border-blue-500/50" />
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+                    <div>
+                      <FieldLabel>Load Type</FieldLabel>
+                      <div style={{ position: "relative" }}>
+                        <select required style={{ ...inputStyle, appearance: "none", cursor: "pointer" }}>
+                          <option value="ftl">Full Truckload (FTL)</option>
+                          <option value="ptl">Part Truckload (PTL)</option>
+                          <option value="cold">Cold Chain</option>
+                          <option value="express">Express Delivery</option>
+                        </select>
+                        <div style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", fontSize: 10, color: C.low, pointerEvents: "none" }}>▼</div>
+                      </div>
+                    </div>
+                    <div>
+                      <FieldLabel>Weight (Tons)</FieldLabel>
+                      <input required type="number" min="0.1" step="0.1" placeholder="e.g. 15" style={inputStyle} />
+                    </div>
+                  </div>
+                  <div style={{ marginTop: 16 }}>
+                    <FieldLabel>Pickup Date</FieldLabel>
+                    <input required type="date" style={inputStyle} />
                   </div>
                 </div>
 
-                <button type="submit" className="w-full py-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold rounded-xl shadow-[0_0_20px_rgba(37,99,235,0.4)] transition-all mt-8">
-                  Get Instant Quotes
+                {/* Section: Contact */}
+                <div style={{ marginBottom: 32, paddingTop: 24, borderTop: "1px solid rgba(0,0,0,0.06)" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20 }}>
+                    <div style={{ width: 30, height: 30, borderRadius: 9, background: "rgba(217,119,6,0.1)", borderTop: "1px solid rgba(217,119,6,0.3)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <User size={14} color="#D97706" />
+                    </div>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>Contact Details</span>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+                    <div>
+                      <FieldLabel>Your Name</FieldLabel>
+                      <input required type="text" placeholder="Full Name" style={inputStyle} />
+                    </div>
+                    <div>
+                      <FieldLabel>Phone Number</FieldLabel>
+                      <div style={{ position: "relative" }}>
+                        <Phone size={13} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: C.lowest, pointerEvents: "none" }} />
+                        <input required type="tel" placeholder="+91 98765 43210" style={{ ...inputStyle, paddingLeft: 36 }} />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <button type="submit" className="btn-primary" style={{ width: "100%", justifyContent: "center", fontSize: 16, padding: "16px 24px" }}>
+                  Get Instant Quotes <ArrowRight size={17} />
                 </button>
+
+                <p style={{ textAlign: "center", marginTop: 14, fontSize: 12, color: C.lowest }}>
+                  Free · No commitment · Average response in 28 seconds
+                </p>
               </form>
-            </GlassCard>
+            </div>
           </motion.div>
         ) : (
-          <motion.div
-            key="success"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="text-center"
-          >
-            <GlassCard heavy className="p-12 border-green-500/30">
-              <div className="w-20 h-20 rounded-full bg-green-500/20 border border-green-500/50 flex items-center justify-center mx-auto mb-6">
-                <CheckCircle2 className="w-10 h-10 text-green-400" />
-              </div>
-              <h2 className="text-3xl font-bold mb-2">Load Posted Successfully!</h2>
-              <p className="text-white/60 mb-8 max-w-md mx-auto">Your load has been broadcasted to our network of 50,000+ carriers. You will receive quotes shortly.</p>
-              
-              <div className="bg-black/30 rounded-xl p-6 mb-8 inline-block mx-auto min-w-[300px]">
-                <div className="text-sm text-white/50 uppercase tracking-wider mb-1">Reference ID</div>
-                <div className="text-2xl font-bold tracking-widest text-blue-400">{refId}</div>
+          <motion.div key="success" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.45 }} style={{ textAlign: "center" }}>
+            <div className="liquid-strong" style={{ padding: "64px 44px" }}>
+              {/* success glow */}
+              <div style={{ position: "absolute", top: "30%", left: "50%", transform: "translate(-50%,-50%)", width: 400, height: 200, background: "radial-gradient(ellipse, rgba(34,197,94,0.12) 0%, transparent 70%)", filter: "blur(40px)", pointerEvents: "none" }} />
+
+              <div style={{ width: 72, height: 72, borderRadius: "50%", background: "rgba(34,197,94,0.1)", borderTop: "1px solid rgba(34,197,94,0.5)", borderLeft: "1px solid rgba(34,197,94,0.25)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 24px", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.8), 0 8px 24px rgba(34,197,94,0.15)" }}>
+                <CheckCircle2 size={34} color="#16A34A" />
               </div>
 
-              <div className="flex justify-center gap-4">
-                <Link href="/track" className="px-8 py-4 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-full transition-colors flex items-center gap-2">
-                  Track Shipment
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
+              <h2 style={{ fontSize: 32, fontWeight: 900, letterSpacing: "-1px", color: C.text, marginBottom: 12 }}>Load Posted!</h2>
+              <p style={{ fontSize: 16, color: C.mid, maxWidth: 400, margin: "0 auto 32px", lineHeight: 1.65 }}>
+                Your load has been broadcasted to our network of 50,000+ carriers. You'll receive quotes shortly.
+              </p>
+
+              <div style={{ padding: "20px 32px", background: "rgba(255,255,255,0.55)", borderTop: "1px solid rgba(255,255,255,0.95)", borderLeft: "1px solid rgba(255,255,255,0.7)", borderRight: "1px solid rgba(0,0,0,0.05)", borderBottom: "1px solid rgba(0,0,0,0.06)", borderRadius: 16, display: "inline-block", marginBottom: 36, boxShadow: "inset 0 1px 0 rgba(255,255,255,1)" }}>
+                <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: C.lowest, marginBottom: 8 }}>Reference ID</div>
+                <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: "0.04em", color: "#6366F1" }}>{refId}</div>
               </div>
-            </GlassCard>
+
+              <div style={{ display: "flex", justifyContent: "center", gap: 12 }}>
+                <Link href="/track" style={{ textDecoration: "none" }}>
+                  <button className="btn-primary" style={{ fontSize: 15, padding: "13px 28px" }}>
+                    Track Shipment <ArrowRight size={16} />
+                  </button>
+                </Link>
+                <button className="btn-glass" onClick={() => setSubmitted(false)} style={{ fontSize: 15, padding: "13px 24px" }}>
+                  Post Another
+                </button>
+              </div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

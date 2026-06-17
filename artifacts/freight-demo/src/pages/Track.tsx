@@ -1,7 +1,16 @@
-import { GlassCard } from "@/components/GlassCard";
 import { useState } from "react";
 import { Search, MapPin, Truck, CheckCircle2, Clock, Navigation } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
+
+const C = { text: "#0A0B14", mid: "rgba(10,11,20,0.55)", low: "rgba(10,11,20,0.38)", lowest: "rgba(10,11,20,0.28)" };
+
+const STEPS = [
+  { label: "Booked",       time: "10:30 AM, Oct 24", completed: true  },
+  { label: "Truck Assigned",time: "11:45 AM, Oct 24", completed: true  },
+  { label: "Picked Up",    time: "02:15 PM, Oct 24", completed: true  },
+  { label: "In Transit",   time: "Current Status",    active: true     },
+  { label: "Delivered",    time: "Est. Oct 26",       completed: false },
+];
 
 export default function Track() {
   const [trackingId, setTrackingId] = useState("");
@@ -9,150 +18,176 @@ export default function Track() {
 
   const handleTrack = (e: React.FormEvent) => {
     e.preventDefault();
-    if (trackingId.trim()) {
-      setIsTracking(true);
-    }
+    if (trackingId.trim()) setIsTracking(true);
   };
 
-  const steps = [
-    { label: "Booked", time: "10:30 AM, Oct 24", completed: true },
-    { label: "Truck Assigned", time: "11:45 AM, Oct 24", completed: true },
-    { label: "Picked Up", time: "02:15 PM, Oct 24", completed: true },
-    { label: "In Transit", time: "Current Status", active: true },
-    { label: "Delivered", time: "Est. Oct 26", completed: false }
-  ];
-
   return (
-    <div className="container mx-auto px-6 md:px-12 py-12 max-w-5xl">
-      <div className="text-center mb-12">
-        <h1 className="text-4xl md:text-5xl font-bold mb-4">Track Your Shipment</h1>
-        <p className="text-white/60">Enter your tracking ID to see real-time status and location.</p>
-      </div>
+    <div style={{ maxWidth: 1100, margin: "0 auto", padding: "60px 40px 100px", width: "100%" }}>
+      {/* Header */}
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} style={{ textAlign: "center", marginBottom: 48 }}>
+        <span className="chip" style={{ marginBottom: 16, display: "inline-flex" }}>LIVE TRACKING</span>
+        <h1 style={{ fontSize: "clamp(32px,4vw,56px)", fontWeight: 900, letterSpacing: "-2px", color: C.text, marginTop: 14, marginBottom: 14 }}>
+          Track Your Shipment
+        </h1>
+        <p style={{ fontSize: 17, color: C.mid }}>Enter your tracking ID to see real-time status and live location.</p>
+      </motion.div>
 
-      <GlassCard heavy className="p-8 mb-8 max-w-2xl mx-auto">
-        <form onSubmit={handleTrack} className="flex gap-4 flex-col sm:flex-row">
-          <div className="relative flex-1">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40" />
-            <input 
-              type="text" 
-              value={trackingId}
-              onChange={(e) => setTrackingId(e.target.value)}
-              placeholder="e.g. FLW-2024-001" 
-              className="w-full bg-black/20 border border-white/10 rounded-xl py-4 pl-12 pr-4 text-lg text-white placeholder:text-white/30 focus:outline-none focus:border-blue-500/50 transition-colors uppercase"
-            />
+      {/* Search box */}
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} style={{ maxWidth: 600, margin: "0 auto 40px" }}>
+        <div className="liquid-strong" style={{ padding: "28px 28px" }}>
+          <form onSubmit={handleTrack} style={{ display: "flex", gap: 12 }}>
+            <div style={{ position: "relative", flex: 1 }}>
+              <Search size={17} style={{ position: "absolute", left: 15, top: "50%", transform: "translateY(-50%)", color: C.low, pointerEvents: "none" }} />
+              <input
+                type="text"
+                value={trackingId}
+                onChange={e => setTrackingId(e.target.value)}
+                placeholder="e.g. FLW-2024-001"
+                className="glass-input"
+                style={{ paddingLeft: 44, textTransform: "uppercase", fontSize: 16 }}
+              />
+            </div>
+            <button type="submit" className="btn-primary" style={{ padding: "12px 24px", fontSize: 15, whiteSpace: "nowrap" }}>
+              Track
+            </button>
+          </form>
+          <div style={{ marginTop: 14, display: "flex", gap: 12, flexWrap: "wrap" }}>
+            {["FLW-2024-001", "FLW-2024-002"].map(id => (
+              <button key={id} onClick={() => { setTrackingId(id); setIsTracking(true); }} style={{ padding: "4px 12px", borderRadius: 100, fontSize: 11.5, fontWeight: 600, background: "rgba(99,102,241,0.07)", color: "#6366F1", borderTop: "1px solid rgba(99,102,241,0.3)", borderLeft: "1px solid rgba(99,102,241,0.15)", borderRight: "1px solid rgba(99,102,241,0.06)", borderBottom: "1px solid rgba(99,102,241,0.06)", cursor: "pointer", fontFamily: "inherit", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.7)" }}>
+                Try {id}
+              </button>
+            ))}
           </div>
-          <button 
-            type="submit"
-            className="px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold rounded-xl shadow-[0_0_20px_rgba(37,99,235,0.4)] transition-all whitespace-nowrap"
-          >
-            Track
-          </button>
-        </form>
-      </GlassCard>
+        </div>
+      </motion.div>
 
-      {isTracking && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <GlassCard className="p-8 md:p-12 mb-8">
-            <div className="flex flex-col md:flex-row justify-between mb-12 gap-8">
-              <div>
-                <h3 className="text-white/50 text-sm font-semibold uppercase tracking-wider mb-1">Tracking ID</h3>
-                <div className="text-2xl font-bold text-white">{trackingId.toUpperCase() || "FLW-2024-001"}</div>
-              </div>
-              <div className="flex items-center gap-6">
+      {/* Results */}
+      <AnimatePresence>
+        {isTracking && (
+          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }}>
+            <div className="liquid-strong" style={{ padding: "40px 44px", marginBottom: 24 }}>
+              {/* Top row */}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 44 }}>
                 <div>
-                  <h3 className="text-white/50 text-sm font-semibold uppercase tracking-wider mb-1 text-right">Est. Delivery</h3>
-                  <div className="text-xl font-bold text-blue-400 text-right">Oct 26, 2024</div>
+                  <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: C.lowest, marginBottom: 6 }}>Tracking ID</div>
+                  <div style={{ fontSize: 24, fontWeight: 800, color: C.text, letterSpacing: "-0.5px" }}>{(trackingId || "FLW-2024-001").toUpperCase()}</div>
+                </div>
+                <div style={{ textAlign: "right" }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: C.lowest, marginBottom: 6 }}>Est. Delivery</div>
+                  <div style={{ fontSize: 20, fontWeight: 700, color: "#6366F1" }}>Oct 26, 2024</div>
                 </div>
               </div>
-            </div>
 
-            {/* Stepper */}
-            <div className="relative mb-16">
-              {/* Connecting line */}
-              <div className="absolute top-5 left-0 w-full h-[2px] bg-white/10" />
-              <div className="absolute top-5 left-0 w-[70%] h-[2px] bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.8)]" />
-
-              <div className="relative flex justify-between">
-                {steps.map((step, i) => (
-                  <div key={i} className="flex flex-col items-center w-32 relative">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center z-10 mb-4 transition-all duration-500 ${
-                      step.active ? "bg-blue-500 shadow-[0_0_20px_rgba(59,130,246,0.6)] scale-110" : 
-                      step.completed ? "bg-blue-600/50 border border-blue-400" : "bg-black/50 border border-white/20"
-                    }`}>
-                      {step.completed && !step.active ? <CheckCircle2 className="w-5 h-5 text-white" /> : 
-                       step.active ? <Truck className="w-5 h-5 text-white" /> : 
-                       <Clock className="w-5 h-5 text-white/30" />}
+              {/* Progress stepper */}
+              <div style={{ position: "relative", marginBottom: 52 }}>
+                {/* Track lines */}
+                <div style={{ position: "absolute", top: 20, left: 0, right: 0, height: 3, background: "rgba(0,0,0,0.07)", borderRadius: 2 }} />
+                <div style={{ position: "absolute", top: 20, left: 0, width: "70%", height: 3, background: "linear-gradient(90deg, #6366F1, #818CF8)", borderRadius: 2, boxShadow: "0 0 12px rgba(99,102,241,0.4)" }} />
+                <div style={{ display: "flex", justifyContent: "space-between", position: "relative" }}>
+                  {STEPS.map((step, i) => (
+                    <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 100 }}>
+                      <div style={{
+                        width: 40, height: 40, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 12, zIndex: 1, transition: "all 0.4s ease",
+                        ...(step.active ? {
+                          background: "linear-gradient(145deg,#6366F1,#818CF8)",
+                          boxShadow: "0 0 20px rgba(99,102,241,0.5), inset 0 1px 0 rgba(255,255,255,0.3)",
+                          transform: "scale(1.15)",
+                        } : step.completed ? {
+                          background: "rgba(99,102,241,0.12)",
+                          borderTop: "1px solid rgba(99,102,241,0.4)",
+                          borderLeft: "1px solid rgba(99,102,241,0.2)",
+                          borderRight: "1px solid rgba(99,102,241,0.08)",
+                          borderBottom: "1px solid rgba(99,102,241,0.06)",
+                          boxShadow: "inset 0 1px 0 rgba(255,255,255,0.8)",
+                        } : {
+                          background: "rgba(255,255,255,0.5)",
+                          borderTop: "1px solid rgba(255,255,255,0.95)",
+                          borderLeft: "1px solid rgba(255,255,255,0.7)",
+                          borderRight: "1px solid rgba(0,0,0,0.05)",
+                          borderBottom: "1px solid rgba(0,0,0,0.06)",
+                          boxShadow: "inset 0 1px 0 rgba(255,255,255,1)",
+                        }),
+                      }}>
+                        {step.active ? <Truck size={18} color="white" /> :
+                         step.completed ? <CheckCircle2 size={18} color="#6366F1" /> :
+                         <Clock size={18} color={C.lowest} />}
+                      </div>
+                      <div style={{ fontSize: 12.5, fontWeight: 600, textAlign: "center", marginBottom: 4, color: step.active ? C.text : step.completed ? C.mid : C.lowest }}>{step.label}</div>
+                      <div style={{ fontSize: 10.5, color: C.lowest, textAlign: "center" }}>{step.time}</div>
                     </div>
-                    <div className={`text-sm font-semibold text-center mb-1 ${step.active ? "text-white" : step.completed ? "text-white/80" : "text-white/40"}`}>
-                      {step.label}
-                    </div>
-                    <div className="text-xs text-white/40 text-center">{step.time}</div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
 
-            {/* Details & Map */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="space-y-6">
-                <div className="p-4 bg-black/20 rounded-xl border border-white/5">
-                  <div className="flex gap-4 mb-4 pb-4 border-b border-white/5">
-                    <MapPin className="w-5 h-5 text-blue-400 shrink-0" />
+              {/* Details grid */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+                {/* Route */}
+                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                  {/* Origin */}
+                  <div style={{ padding: "18px 20px", background: "rgba(255,255,255,0.55)", borderTop: "1px solid rgba(255,255,255,0.95)", borderLeft: "1px solid rgba(255,255,255,0.7)", borderRight: "1px solid rgba(0,0,0,0.04)", borderBottom: "1px solid rgba(0,0,0,0.05)", borderRadius: 16, boxShadow: "inset 0 1px 0 rgba(255,255,255,1)" }}>
+                    <div style={{ display: "flex", gap: 14, alignItems: "flex-start", marginBottom: 14, paddingBottom: 14, borderBottom: "1px solid rgba(0,0,0,0.06)" }}>
+                      <div style={{ width: 36, height: 36, borderRadius: 10, background: "rgba(99,102,241,0.08)", borderTop: "1px solid rgba(99,102,241,0.25)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                        <MapPin size={16} color="#6366F1" />
+                      </div>
+                      <div>
+                        <div style={{ fontSize: 10.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: C.lowest, marginBottom: 4 }}>Origin</div>
+                        <div style={{ fontSize: 15, fontWeight: 600, color: C.text }}>Mumbai, Maharashtra</div>
+                        <div style={{ fontSize: 13, color: C.mid }}>Bhiwandi Warehouse</div>
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
+                      <div style={{ width: 36, height: 36, borderRadius: 10, background: "rgba(217,119,6,0.08)", borderTop: "1px solid rgba(217,119,6,0.25)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                        <Navigation size={16} color="#D97706" />
+                      </div>
+                      <div>
+                        <div style={{ fontSize: 10.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: C.lowest, marginBottom: 4 }}>Destination</div>
+                        <div style={{ fontSize: 15, fontWeight: 600, color: C.text }}>Delhi, NCR</div>
+                        <div style={{ fontSize: 13, color: C.mid }}>Okhla Industrial Area</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Driver */}
+                  <div style={{ padding: "18px 20px", background: "rgba(255,255,255,0.55)", borderTop: "1px solid rgba(255,255,255,0.95)", borderLeft: "1px solid rgba(255,255,255,0.7)", borderRight: "1px solid rgba(0,0,0,0.04)", borderBottom: "1px solid rgba(0,0,0,0.05)", borderRadius: 16, boxShadow: "inset 0 1px 0 rgba(255,255,255,1)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <div>
-                      <div className="text-sm text-white/50 mb-1">Origin</div>
-                      <div className="font-medium text-white">Mumbai, Maharashtra</div>
-                      <div className="text-sm text-white/60">Bhiwandi Warehouse</div>
+                      <div style={{ fontSize: 10.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: C.lowest, marginBottom: 5 }}>Driver & Vehicle</div>
+                      <div style={{ fontSize: 15, fontWeight: 600, color: C.text }}>Rajesh Kumar</div>
+                      <div style={{ fontSize: 13, color: C.mid }}>MH 04 AB 1234 · 32ft Container</div>
                     </div>
-                  </div>
-                  <div className="flex gap-4">
-                    <Navigation className="w-5 h-5 text-amber-400 shrink-0" />
-                    <div>
-                      <div className="text-sm text-white/50 mb-1">Destination</div>
-                      <div className="font-medium text-white">Delhi, NCR</div>
-                      <div className="text-sm text-white/60">Okhla Industrial Area</div>
+                    <div style={{ width: 44, height: 44, borderRadius: "50%", background: "rgba(99,102,241,0.1)", borderTop: "1px solid rgba(99,102,241,0.3)", borderLeft: "1px solid rgba(99,102,241,0.15)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 14, color: "#6366F1", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.8)" }}>
+                      RK
                     </div>
                   </div>
                 </div>
 
-                <div className="p-4 bg-black/20 rounded-xl border border-white/5 flex items-center justify-between">
-                  <div>
-                    <div className="text-sm text-white/50 mb-1">Driver & Vehicle</div>
-                    <div className="font-medium text-white">Rajesh Kumar</div>
-                    <div className="text-sm text-white/60">MH 04 AB 1234 • 32ft Container</div>
+                {/* Map placeholder */}
+                <div style={{ borderRadius: 16, overflow: "hidden", position: "relative", background: "linear-gradient(145deg, #E8EEFF, #EEF2FF)", border: "1px solid rgba(99,102,241,0.15)", minHeight: 240 }}>
+                  {/* grid overlay */}
+                  <svg style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0.4 }}>
+                    <defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(99,102,241,0.18)" strokeWidth="1"/></pattern></defs>
+                    <rect width="100%" height="100%" fill="url(#grid)" />
+                  </svg>
+                  {/* route path */}
+                  <svg style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+                    <path d="M 80 220 Q 180 140 260 100 T 420 50" fill="none" stroke="rgba(99,102,241,0.45)" strokeWidth="3" strokeDasharray="8 6" />
+                  </svg>
+                  {/* markers */}
+                  <div style={{ position: "absolute", left: 80, top: 220, width: 14, height: 14, borderRadius: "50%", background: "#6366F1", border: "2.5px solid white", boxShadow: "0 0 12px rgba(99,102,241,0.7)", transform: "translate(-50%,-50%)" }} />
+                  <div style={{ position: "absolute", left: 420, top: 50, width: 14, height: 14, borderRadius: "50%", background: "#D97706", border: "2.5px solid white", boxShadow: "0 0 12px rgba(217,119,6,0.7)", transform: "translate(-50%,-50%)" }} />
+                  {/* truck badge */}
+                  <div style={{ position: "absolute", left: 240, top: 110, transform: "translate(-50%,-50%)", background: "rgba(255,255,255,0.92)", backdropFilter: "blur(20px)", borderRadius: 100, padding: "6px 12px", fontSize: 11.5, fontWeight: 700, color: "#6366F1", display: "flex", alignItems: "center", gap: 6, boxShadow: "0 4px 16px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,1)", border: "1px solid rgba(99,102,241,0.2)" }}>
+                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#22C55E", boxShadow: "0 0 6px rgba(34,197,94,0.7)", display: "inline-block" }} />
+                    In Transit
                   </div>
-                  <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center font-bold text-white border border-white/20">
-                    RK
-                  </div>
-                </div>
-              </div>
-
-              {/* Map Placeholder */}
-              <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a1526] to-[#040810] relative overflow-hidden min-h-[300px] flex items-center justify-center">
-                {/* Fake Map Grid */}
-                <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCI+PHBhdGggZD0iTTAgMGg0MHY0MEgweiIgZmlsbD0ibm9uZSIvPjxwYXRoIGQ9Ik0wIDEwaDQwTTEwIDB2NDBNMCAyMGg0ME0yMCAwdjQwTTAgMzBoNDBNMzAgMHY0MCIgc3Ryb2tlPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMDUpIiBzdHJva2Utd2lkdGg9IjEiLz48L3N2Zz4=')] opacity-50" />
-                
-                {/* Fake Route */}
-                <svg className="absolute inset-0 w-full h-full" preserveAspectRatio="none">
-                  <path d="M 100 250 Q 200 150 300 100 T 450 50" fill="none" stroke="rgba(59,130,246,0.5)" strokeWidth="4" strokeDasharray="8 8" className="animate-[dash_20s_linear_infinite]" />
-                </svg>
-
-                {/* Map Markers */}
-                <div className="absolute left-[100px] top-[250px] w-4 h-4 rounded-full bg-blue-500 border-2 border-white shadow-[0_0_10px_rgba(59,130,246,1)] -translate-x-1/2 -translate-y-1/2" />
-                <div className="absolute left-[450px] top-[50px] w-4 h-4 rounded-full bg-amber-500 border-2 border-white shadow-[0_0_10px_rgba(245,158,11,1)] -translate-x-1/2 -translate-y-1/2" />
-                
-                <div className="absolute left-[280px] top-[120px] bg-white text-black text-xs font-bold px-2 py-1 rounded shadow-lg -translate-x-1/2 -translate-y-1/2 flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-                  In Transit
+                  {/* city labels */}
+                  <div style={{ position: "absolute", bottom: 16, left: 16, fontSize: 11, fontWeight: 600, color: C.mid }}>Mumbai</div>
+                  <div style={{ position: "absolute", top: 16, right: 16, fontSize: 11, fontWeight: 600, color: C.mid }}>Delhi</div>
                 </div>
               </div>
             </div>
-          </GlassCard>
-        </motion.div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
