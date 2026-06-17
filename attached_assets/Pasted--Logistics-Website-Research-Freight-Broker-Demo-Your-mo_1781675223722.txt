@@ -1,0 +1,59 @@
+# Logistics Website Research — Freight Broker Demo
+
+Your model = **digital freight broker / truck aggregator** (BlackBuck/Rivigo/Trukky pattern): supplier posts a load → platform matches to available truck by size/route/timing → tracks delivery. Not a courier (Delhivery/Blue Dart model — they own the parcel network). Research below is split: India broker comps (closest functional match) + global majors (for visual polish/credibility cues).
+
+---
+
+## 1. BlackBuck (India — closest functional comp)
+- Core model: B2B intercity full-truckload marketplace, demand (shippers) matched to supply (truck owners), 10-20% commission per transaction.
+- Site structure: two-sided homepage — distinct CTAs for "I need a truck" (shipper) vs "I have a truck" (driver/fleet owner).
+- Visual language: flat illustration style, orange/black brand, large numeric trust stats (trucks on platform, cities covered, tonnage moved) right in the hero.
+- Key page blocks: load-posting form preview, truck-type selector (mini/LCV/heavy), route coverage map, client logos (enterprise shippers), driver app download CTA.
+- Trust signals: enterprise client logos, total trucks count, "pan-India" coverage map, FASTag/financing/insurance value-adds.
+
+## 2. Rivigo (India)
+- Core model: owns fleet partially + aggregates, "relay trucking" (driver pit-stops) as differentiator — used as a headline trust feature on-site.
+- Differentiator they push hard in UI: real-time GPS tracking + predictable transit time commitment (express surface logistics positioning, not just "a truck eventually").
+- Page pattern: split B2B (express/full truck load/part truck load/cold chain) into separate service tiles, each with its own icon and one-line value prop — directly reusable pattern for you.
+
+## 3. Trukky / Porter (India, adjacent — intra-city + intercity)
+- Porter: Uber-for-trucks UX — single search bar (pickup → drop → vehicle type), instant fare estimate, app-first but website mirrors the same flow as a lead-gen funnel.
+- Reusable UX idea: collapse "post a load" into a 3-field form (From, To, Load type/weight) visible above the fold, not buried in a separate page.
+
+## 4. DHL (global — visual/trust benchmark)
+- Hero: tracking input is the literal first thing on the page — single field, big yellow CTA, zero scroll required.
+- Color system: red/yellow brand blocks used sparingly as accents on white, not as full backgrounds — keeps it legible at enterprise scale.
+- Nav: mega-menu split by business unit (Express, Freight, Supply Chain, eCommerce) — your equivalent would be split by load type (FTL/PTL/cold chain) or by user type (Shipper/Carrier).
+- Trust: country/network-count stats stated plainly in text, not over-designed.
+
+## 5. Maersk (global)
+- Visual identity: deep navy + light blue, ocean/container photography, generous whitespace, large serif-adjacent headline type — reads "enterprise/shipping," more premium-corporate than DHL.
+- Page pattern: "track shipment" + "get a quote" as two equal-weight primary CTAs side by side in hero, not one buried.
+- Dashboard-style content blocks further down (live rates, schedules) — good reference for a future shipper portal/dashboard screen in your demo.
+
+## 6. FedEx (global)
+- Hero: split hero — left side marketing message, right side a persistent tracking widget that stays sticky in header on scroll.
+- Strong use of cards for "Ship," "Track," "Quote a rate" as three equal top-level actions — directly maps to your three core flows (Post a Load / Track / Get a Quote).
+- Purple + orange brand, heavy use of real photography (drivers, packages, planes) over illustration — gives it a "real ops, not just an app" feel, useful if you want to look established rather than startup-y.
+
+---
+
+## What to actually borrow for your demo
+
+| Pattern | Source | Use it for |
+|---|---|---|
+| Two-sided hero (Shipper / Carrier toggle) | BlackBuck | Homepage hero |
+| 3-field instant load form (From/To/Vehicle type) | Porter | Above-the-fold booking widget |
+| Sticky tracking widget in header | FedEx | Global header on all pages |
+| Service tiles by load type w/ icon + 1-liner | Rivigo | Services page |
+| Quote CTA + Track CTA as equal-weight pair | Maersk | Hero secondary actions |
+| Plain-stated trust stats (trucks, cities, tonnage) | DHL/BlackBuck | Stats strip below hero |
+| Real photography over illustration | FedEx | About/Services to feel established |
+
+## Recommended page list (matches your "full multi-page" answer)
+1. **Home** — two-sided hero (Shipper/Carrier), instant load-quote widget, stats strip, service tiles, how-it-works (3 steps), client logos, CTA footer.
+2. **Services** — FTL / PTL / Cold Chain / Express tiles, each expandable with route/vehicle specs.
+3. **Track Shipment** — single tracking-ID input, live map placeholder, status timeline (Booked → Picked → In Transit → Delivered).
+4. **Get a Quote / Post a Load** — From, To, load type, weight, date, contact — submit triggers a glass-card confirmation.
+5. **About** — fleet/network stats, founder note, mission.
+6. **Contact** — form + map + offices.

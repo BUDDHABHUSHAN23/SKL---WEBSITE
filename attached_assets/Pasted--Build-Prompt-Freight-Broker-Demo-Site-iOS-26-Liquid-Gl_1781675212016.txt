@@ -1,0 +1,59 @@
+# Build Prompt — Freight Broker Demo Site (iOS 26 "Liquid Glass" UI)
+
+Paste this directly into Replit/Emergent.
+
+---
+
+## Project
+Build a multi-page marketing + demo website for **[BRAND NAME]**, a digital freight-broker platform that connects shippers needing to move goods with available trucks/carriers (BlackBuck/Rivigo-style intercity full-truckload marketplace). Two user types: **Shipper** (posts a load, gets matched to a truck) and **Carrier** (lists truck, gets matched to loads).
+
+## Visual Style — Liquid Glass (iOS 26)
+- Background: soft multi-tone gradient mesh (deep indigo → teal → warm amber blobs, blurred, slowly animated/static is fine) sitting behind all content — never flat white/black.
+- All cards, nav bars, modals, and the tracking widget use **glassmorphism**: `background: rgba(255,255,255,0.08–0.15)`, `backdrop-filter: blur(20–40px) saturate(160%)`, `border: 1px solid rgba(255,255,255,0.2)`, soft inner highlight on top edge, large border-radius (24–32px).
+- Specular highlight: a subtle diagonal light streak/gradient overlay on glass surfaces to mimic refraction, intensify slightly on hover.
+- Depth via layered blur: nav bar = lightest blur + highest opacity (most "frosted"), background decorative cards = heavier blur + lower opacity.
+- Typography: SF Pro–style (use "Inter" or "Geist" as web fallback), large confident headline weights (600–700), generous letter-spacing on small caps/labels, body text in near-white/near-black depending on background contrast — never pure #000/#FFF.
+- Buttons: pill-shaped, glass for secondary actions, solid vibrant accent (electric blue or amber) with soft glow for primary actions.
+- Motion: smooth spring-easing transitions (250–400ms, ease-out), cards lift and increase blur-opacity slightly on hover, page transitions fade+slide.
+- Icons: thin-line, rounded-cap, no heavy fills — Lucide or Phosphor icon set.
+- Dark mode by default; if light mode toggle exists, glass switches to dark-tinted glass on light gradient background.
+
+## Pages & Required Content
+
+### 1. Home
+- Sticky header (glass, blurred) with logo, nav (Services / Track / Quote / About / Contact), and a persistent compact "Track" input on the right.
+- Hero: split — left: headline + subhead + Shipper/Carrier toggle (segmented glass control); right: a glass card containing a 3-field instant quote form (From, To, Vehicle/Load type) with a glowing "Get Instant Quote" button.
+- Stats strip below hero: 4 glass pill cards — trucks on platform, cities covered, tons moved, avg match time.
+- "How it works" — 3 steps (Post Load → Get Matched → Track Delivery) as horizontally laid glass cards with connecting line/arrow.
+- Service tiles — FTL, PTL, Cold Chain, Express — 4 glass cards, icon + title + 1-line description, hover lift.
+- Client logos strip (muted/grayscale logos on glass background).
+- Footer CTA banner — glass panel, "Ready to ship smarter?" + two buttons (Post a Load / Become a Carrier).
+
+### 2. Services
+- Same 4 categories as home tiles, but each expands (accordion or modal, glass) into: description, vehicle types supported, typical routes, pricing note.
+
+### 3. Track Shipment
+- Centered glass card: tracking ID input + "Track" button.
+- Below: status timeline (Booked → Truck Assigned → Picked Up → In Transit → Delivered) as a horizontal/vertical glass-stepper with active step glowing.
+- Placeholder map area (static image or simple colored block is fine for demo) inside a glass frame.
+
+### 4. Get a Quote / Post a Load
+- Multi-field glass form: Pickup location, Drop location, Load type, Weight/volume, Preferred date, Contact name, Phone, Email.
+- Submit triggers a glass confirmation modal with a reference ID.
+
+### 5. About
+- Mission statement, founder note, 3-4 stat cards (same glass style), team/fleet photo placeholders.
+
+### 6. Contact
+- Glass contact form (Name, Email, Message) + office address card + embedded map placeholder.
+
+## Technical Notes
+- Use React + Tailwind (or plain HTML/CSS/JS if Replit defaults to that) — single consistent component for ".glass-card" reused everywhere.
+- Make sure `backdrop-filter` has a `-webkit-` prefix fallback for Safari.
+- All forms should be functional client-side (no backend needed for demo) — log submissions to console or show a success state.
+- Fully responsive — mobile nav collapses into a glass bottom sheet or hamburger drawer with the same blur treatment.
+- Keep page weight light: avoid huge background videos, use CSS gradients/blurs instead of heavy images for the background effect.
+
+## Tone/Copy
+- Confident, fast, modern — not corporate-stiff like DHL, not startup-cute. Think "Maersk's polish + BlackBuck's directness."
+- Avoid generic SaaS filler copy ("Revolutionize your logistics") — be specific: load types, tonnage, route count, match time.
