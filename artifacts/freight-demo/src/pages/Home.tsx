@@ -1,58 +1,16 @@
 import { useState, useEffect, useRef } from "react";
-import { motion, useMotionValue, useSpring, useTransform, AnimatePresence } from "framer-motion";
-import { ArrowRight, Package, Zap, MapPin, ThermometerSnowflake, Clock, Building2, TrendingUp, Shield, Star } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowRight, ArrowUpRight, Package, Zap, MapPin, ThermometerSnowflake, Clock, Shield, TrendingUp, CheckCircle } from "lucide-react";
 import { Link } from "wouter";
 
-const C = {
-  text: "#0A0B14",
-  textMid: "rgba(10,11,20,0.55)",
-  textLow: "rgba(10,11,20,0.38)",
-  textLowest: "rgba(10,11,20,0.28)",
-};
+const NAVY = "#1A1A2E";
+const NAVY2 = "#29488C";
+const TEAL = "#32B392";
+const BODY = "#4A5568";
+const MUTED = "rgba(26,26,46,0.38)";
 
-/* ── live dispatch feed ───────────────────────────────────────── */
-const LIVE_EVENTS = [
-  { city: "Mumbai → Delhi",        type: "FTL",        kg: "18,400 kg", time: "2m ago",  color: "#6366F1", glow: "rgba(99,102,241,0.4)" },
-  { city: "Chennai → Pune",        type: "Cold Chain", kg: "6,200 kg",  time: "5m ago",  color: "#0D9488", glow: "rgba(13,148,136,0.4)" },
-  { city: "Kolkata → Hyderabad",   type: "Express",    kg: "3,800 kg",  time: "9m ago",  color: "#D97706", glow: "rgba(217,119,6,0.4)"  },
-  { city: "Bengaluru → Ahmedabad", type: "PTL",        kg: "9,100 kg",  time: "13m ago", color: "#6366F1", glow: "rgba(99,102,241,0.4)" },
-  { city: "Jaipur → Nagpur",       type: "FTL",        kg: "22,000 kg", time: "17m ago", color: "#0D9488", glow: "rgba(13,148,136,0.4)" },
-];
-
-function LiveTag({ event }: { event: typeof LIVE_EVENTS[0] }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, x: 28, scale: 0.88 }}
-      animate={{ opacity: 1, x: 0, scale: 1 }}
-      exit={{ opacity: 0, x: 28, scale: 0.88 }}
-      transition={{ duration: 0.45, ease: [0.25, 0.46, 0.45, 0.94] }}
-      style={{
-        display: "flex", alignItems: "center", gap: 10,
-        padding: "10px 15px",
-        background: "rgba(255,255,255,0.7)",
-        backdropFilter: "blur(40px) saturate(200%)",
-        WebkitBackdropFilter: "blur(40px) saturate(200%)",
-        borderTop: "1px solid rgba(255,255,255,0.98)",
-        borderLeft: "1px solid rgba(255,255,255,0.75)",
-        borderRight: "1px solid rgba(0,0,0,0.05)",
-        borderBottom: "1px solid rgba(0,0,0,0.06)",
-        borderRadius: 14,
-        boxShadow: "inset 0 1.5px 0 rgba(255,255,255,1), 0 4px 16px rgba(0,0,0,0.07)",
-        pointerEvents: "none",
-        minWidth: 210,
-      }}
-    >
-      <div style={{ width: 8, height: 8, borderRadius: "50%", background: event.color, boxShadow: `0 0 10px ${event.glow}`, flexShrink: 0, animation: "ping 2s ease-in-out infinite" }} />
-      <div>
-        <div style={{ fontSize: 12.5, fontWeight: 600, color: C.text, lineHeight: 1.3 }}>{event.city}</div>
-        <div style={{ fontSize: 11, color: C.textMid, marginTop: 1 }}>{event.type} · {event.kg} · {event.time}</div>
-      </div>
-    </motion.div>
-  );
-}
-
-/* ── count-up ─────────────────────────────────────────────────── */
-function useCountUp(target: number, duration = 1800) {
+/* ─── count-up ────────────────────────────────────────────────── */
+function useCountUp(target: number, duration = 1600) {
   const [val, setVal] = useState(0);
   const started = useRef(false);
   const nodeRef = useRef<HTMLDivElement>(null);
@@ -75,348 +33,401 @@ function useCountUp(target: number, duration = 1800) {
   return { val, nodeRef };
 }
 
-function StatCounter({ value, suffix, label }: { value: number; suffix: string; label: string }) {
+function Stat({ value, suffix, label }: { value: number; suffix: string; label: string }) {
   const { val, nodeRef } = useCountUp(value);
   return (
-    <div ref={nodeRef} style={{ textAlign: "center" }}>
-      <div style={{ fontSize: 38, fontWeight: 900, color: C.text, letterSpacing: "-1.5px", lineHeight: 1 }}>
+    <div ref={nodeRef}>
+      <div style={{ fontSize: 34, fontWeight: 800, color: NAVY, letterSpacing: "-1.5px", lineHeight: 1 }}>
         {val.toLocaleString()}{suffix}
       </div>
-      <div style={{ marginTop: 8, fontSize: 11.5, fontWeight: 600, color: C.textLow, textTransform: "uppercase", letterSpacing: "0.1em" }}>
+      <div style={{ marginTop: 6, fontSize: 12, fontWeight: 500, color: MUTED, textTransform: "uppercase", letterSpacing: "0.09em" }}>
         {label}
       </div>
     </div>
   );
 }
 
+/* ─── partner logos (text-based, grayscale) ─────────────────── */
+const PARTNERS = ["TATA STEEL", "RELIANCE", "MAHINDRA", "ASIAN PAINTS", "ITC", "DABUR", "FLIPKART", "AMAZON IN"];
+
 export default function Home() {
   const [mode, setMode] = useState<"shipper" | "carrier">("shipper");
-  const [visibleIdx, setVisibleIdx] = useState([0, 1]);
 
-  const heroRef = useRef<HTMLDivElement>(null);
-  const rawX = useMotionValue(0);
-  const rawY = useMotionValue(0);
-  const sX = useSpring(rawX, { stiffness: 55, damping: 18 });
-  const sY = useSpring(rawY, { stiffness: 55, damping: 18 });
-  const cardRotY = useTransform(sX, [-0.5, 0.5], [-7, 7]);
-  const cardRotX = useTransform(sY, [-0.5, 0.5], [4, -4]);
-  const cardTX   = useTransform(sX, [-0.5, 0.5], [-14, 14]);
-  const cardTY   = useTransform(sY, [-0.5, 0.5], [-9, 9]);
-  const tagTX    = useTransform(sX, [-0.5, 0.5], [10, -10]);
-  const tagTY    = useTransform(sY, [-0.5, 0.5], [7, -7]);
-  const badgeTX  = useTransform(sX, [-0.5, 0.5], [7, -7]);
-  const badgeTY  = useTransform(sY, [-0.5, 0.5], [4, -4]);
-
-  const onMove  = (e: React.MouseEvent<HTMLDivElement>) => {
-    const r = heroRef.current?.getBoundingClientRect();
-    if (!r) return;
-    rawX.set((e.clientX - r.left) / r.width - 0.5);
-    rawY.set((e.clientY - r.top) / r.height - 0.5);
+  const shipper = {
+    eyebrow: "For Shippers",
+    h1: "Move More.",
+    h2: "Waste Less.",
+    sub: "India's fastest full-truckload marketplace. 50,000 verified trucks across 800 cities. Average load-to-truck match time: 4 hours.",
+    cta: "Post a Load",
+    ctaHref: "/quote",
+    secondary: "See how it works",
+    secondaryHref: "/services",
   };
-  const onLeave = () => { rawX.set(0); rawY.set(0); };
-
-  useEffect(() => {
-    const id = setInterval(() => {
-      setVisibleIdx(prev => {
-        const next = (Math.max(...prev) + 1) % LIVE_EVENTS.length;
-        return [prev[1], next];
-      });
-    }, 3800);
-    return () => clearInterval(id);
-  }, []);
-
-  const content = mode === "shipper"
-    ? { badge: "FOR SHIPPERS", h1: "Move More.", h2: "Waste Less.", sub: "India's fastest full-truckload marketplace. 50,000 trucks across 800 cities. Average match time: 4 hours.", cta: "Post a Load", ctaHref: "/quote" }
-    : { badge: "FOR CARRIERS", h1: "List Your Truck.", h2: "Earn More.", sub: "Join 50,000 truck owners already earning 30% more with guaranteed load matching and instant digital payments.", cta: "Register Fleet", ctaHref: "/contact" };
+  const carrier = {
+    eyebrow: "For Carriers",
+    h1: "List Your Fleet.",
+    h2: "Earn 30% More.",
+    sub: "Join 50,000 truck owners already earning more with guaranteed load matching, instant digital payments, and zero broker cuts.",
+    cta: "Register Your Fleet",
+    ctaHref: "/contact",
+    secondary: "Learn about carrier benefits",
+    secondaryHref: "/services",
+  };
+  const content = mode === "shipper" ? shipper : carrier;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
 
-      {/* HERO */}
-      <section
-        ref={heroRef}
-        onMouseMove={onMove}
-        onMouseLeave={onLeave}
-        className="hero-section"
-        style={{ minHeight: "calc(100vh - 80px)", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 56, alignItems: "center", maxWidth: 1280, margin: "0 auto", padding: "60px 40px 80px", width: "100%" }}
-      >
-        {/* LEFT */}
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          {/* Toggle */}
-          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} style={{ display: "flex", gap: 8, marginBottom: 36 }}>
-            {(["shipper", "carrier"] as const).map(m => (
-              <button key={m} onClick={() => setMode(m)} style={{
-                padding: "7px 18px", borderRadius: 100, fontSize: 11.5, fontWeight: 700,
-                letterSpacing: "0.07em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit",
-                transition: "all 0.25s ease",
-                ...(mode === m ? {
-                  background: "rgba(99,102,241,0.1)",
-                  borderTop: "1px solid rgba(99,102,241,0.45)",
-                  borderLeft: "1px solid rgba(99,102,241,0.25)",
-                  borderRight: "1px solid rgba(99,102,241,0.1)",
-                  borderBottom: "1px solid rgba(99,102,241,0.08)",
-                  color: "#4F46E5",
-                  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.8), 0 2px 8px rgba(99,102,241,0.15)",
-                } : {
-                  background: "rgba(255,255,255,0.5)",
-                  borderTop: "1px solid rgba(255,255,255,0.95)",
-                  borderLeft: "1px solid rgba(255,255,255,0.7)",
-                  borderRight: "1px solid rgba(0,0,0,0.05)",
-                  borderBottom: "1px solid rgba(0,0,0,0.06)",
-                  color: C.textLow,
-                  boxShadow: "inset 0 1px 0 rgba(255,255,255,1)",
-                }),
-              }}>
-                {m === "shipper" ? "I Need a Truck" : "I Have a Truck"}
-              </button>
-            ))}
-          </motion.div>
-
-          <AnimatePresence mode="wait">
-            <motion.div key={mode + "b"} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.28 }} style={{ marginBottom: 18 }}>
-              <span className="chip"><span className="pulse-dot" />{content.badge}</span>
-            </motion.div>
-          </AnimatePresence>
-
-          <AnimatePresence mode="wait">
-            <motion.h1 key={mode + "h"} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -18 }} transition={{ duration: 0.42, ease: [0.25, 0.46, 0.45, 0.94] }}
-              style={{ fontSize: "clamp(46px,5.5vw,80px)", fontWeight: 900, lineHeight: 1.04, letterSpacing: "-2.5px", color: C.text, marginBottom: 22 }}>
-              {content.h1}<br />
-              <span className="text-gradient-blue">{content.h2}</span>
-            </motion.h1>
-          </AnimatePresence>
-
-          <AnimatePresence mode="wait">
-            <motion.p key={mode + "s"} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.38, delay: 0.07 }}
-              style={{ fontSize: 17, lineHeight: 1.7, color: C.textMid, maxWidth: 470, marginBottom: 38 }}>
-              {content.sub}
-            </motion.p>
-          </AnimatePresence>
-
-          <AnimatePresence mode="wait">
-            <motion.div key={mode + "c"} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.36, delay: 0.12 }}
-              style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", marginBottom: 40 }}>
-              <Link href={content.ctaHref} style={{ textDecoration: "none" }}>
-                <button className="btn-primary" style={{ fontSize: 16, padding: "14px 34px" }}>{content.cta} <ArrowRight size={16} /></button>
-              </Link>
-              <Link href="/track" style={{ textDecoration: "none" }}>
-                <button className="btn-glass" style={{ fontSize: 15, padding: "13px 26px" }}>Track Shipment</button>
-              </Link>
-            </motion.div>
-          </AnimatePresence>
-
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.65 }} style={{ display: "flex", gap: 22, alignItems: "center" }}>
-            {[{ icon: Shield, label: "Insured Cargo" }, { icon: Star, label: "4.9 / 5 Rating" }, { icon: TrendingUp, label: "30% Cost Saving" }].map(({ icon: I, label }) => (
-              <div key={label} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <I size={13} color="rgba(99,102,241,0.7)" />
-                <span style={{ fontSize: 12, color: C.textLow, fontWeight: 500 }}>{label}</span>
-              </div>
-            ))}
-          </motion.div>
+      {/* ── HERO ──────────────────────────────────────────────────────── */}
+      <section style={{
+        position: "relative",
+        minHeight: "calc(100vh - 72px)",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        overflow: "hidden",
+      }}>
+        {/* Watermark text */}
+        <div aria-hidden style={{
+          position: "absolute",
+          top: "50%", left: "50%",
+          transform: "translate(-50%, -50%)",
+          fontSize: "clamp(100px,16vw,200px)",
+          fontWeight: 900,
+          letterSpacing: "-6px",
+          color: "rgba(26,26,46,0.034)",
+          whiteSpace: "nowrap",
+          userSelect: "none",
+          pointerEvents: "none",
+          zIndex: 0,
+          lineHeight: 1,
+        }}>
+          WORLDWIDE
         </div>
 
-        {/* RIGHT — parallax card */}
-        <div style={{ position: "relative", display: "flex", justifyContent: "center", alignItems: "center" }}>
-          {/* ambient glow */}
-          <div style={{ position: "absolute", width: 400, height: 400, borderRadius: "50%", background: "radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%)", filter: "blur(50px)", pointerEvents: "none", zIndex: 0 }} />
+        {/* Thin horizontal rule — top of content */}
+        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 1, background: "rgba(0,0,0,0.04)" }} />
 
-          {/* Quote card */}
-          <motion.div
-            style={{ width: "100%", maxWidth: 460, rotateY: cardRotY, rotateX: cardRotX, x: cardTX, y: cardTY, zIndex: 2, transformStyle: "preserve-3d" }}
-            initial={{ opacity: 0, scale: 0.9, y: 32 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.72, delay: 0.18, ease: [0.25, 0.46, 0.45, 0.94] }}
-          >
-            <div className="liquid-strong" style={{ padding: 36 }}>
-              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 28 }}>
-                <div>
-                  <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: C.textLow, marginBottom: 6 }}>Instant Quote</div>
-                  <div style={{ fontSize: 22, fontWeight: 800, color: C.text, letterSpacing: "-0.5px" }}>Get a Price in 30s</div>
-                </div>
-                <div style={{ width: 46, height: 46, borderRadius: 13, flexShrink: 0, background: "rgba(99,102,241,0.1)", borderTop: "1px solid rgba(99,102,241,0.4)", borderLeft: "1px solid rgba(99,102,241,0.2)", borderRight: "1px solid rgba(0,0,0,0.04)", borderBottom: "1px solid rgba(0,0,0,0.05)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.8), 0 2px 8px rgba(99,102,241,0.15)" }}>
-                  <Zap size={20} color="#6366F1" />
-                </div>
-              </div>
+        <div style={{ maxWidth: 1280, margin: "0 auto", padding: "72px 48px 80px", width: "100%", position: "relative", zIndex: 1 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 480px", gap: 80, alignItems: "center" }}>
 
-              <form style={{ display: "flex", flexDirection: "column", gap: 14 }} onSubmit={e => e.preventDefault()}>
-                {[{ label: "Pickup City", placeholder: "e.g. Mumbai, MH" }, { label: "Drop City", placeholder: "e.g. Delhi, DL" }].map(f => (
-                  <div key={f.label}>
-                    <label style={{ display: "block", fontSize: 10.5, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: C.textLow, marginBottom: 7 }}>{f.label}</label>
-                    <div style={{ position: "relative" }}>
-                      <MapPin size={14} style={{ position: "absolute", left: 15, top: "50%", transform: "translateY(-50%)", color: C.textLowest, pointerEvents: "none" }} />
-                      <input type="text" placeholder={f.placeholder} className="glass-input" />
-                    </div>
+            {/* LEFT */}
+            <div>
+              {/* Mode toggle */}
+              <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} style={{ display: "flex", gap: 0, marginBottom: 44, border: "1px solid rgba(0,0,0,0.1)", borderRadius: 100, padding: 3, background: "#fff", width: "fit-content", boxShadow: "0 1px 6px rgba(0,0,0,0.05)" }}>
+                {(["shipper", "carrier"] as const).map(m => (
+                  <button key={m} onClick={() => setMode(m)} style={{
+                    padding: "7px 20px", borderRadius: 100, fontSize: 12.5, fontWeight: 600,
+                    border: "none", cursor: "pointer", fontFamily: "inherit",
+                    transition: "all 0.22s ease",
+                    background: mode === m ? NAVY : "transparent",
+                    color: mode === m ? "white" : "rgba(26,26,46,0.45)",
+                    letterSpacing: "0.01em",
+                  }}>
+                    {m === "shipper" ? "I Need a Truck" : "I Have a Truck"}
+                  </button>
+                ))}
+              </motion.div>
+
+              {/* Eyebrow */}
+              <AnimatePresence mode="wait">
+                <motion.div key={mode + "e"} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.22 }}>
+                  <span className="chip" style={{ marginBottom: 20, display: "inline-flex" }}>
+                    <span className="pulse-dot" /> {content.eyebrow}
+                  </span>
+                </motion.div>
+              </AnimatePresence>
+
+              {/* Headline */}
+              <AnimatePresence mode="wait">
+                <motion.h1
+                  key={mode + "h"}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -14 }}
+                  transition={{ duration: 0.38, ease: [0.25, 0.46, 0.45, 0.94] }}
+                  style={{
+                    fontSize: "clamp(56px, 6.5vw, 92px)",
+                    fontWeight: 900,
+                    lineHeight: 0.97,
+                    letterSpacing: "-3.5px",
+                    color: NAVY,
+                    marginBottom: 8,
+                  }}
+                >
+                  {content.h1}<br />
+                  <span style={{ color: NAVY2 }}>{content.h2}</span>
+                </motion.h1>
+              </AnimatePresence>
+
+              {/* Sub */}
+              <AnimatePresence mode="wait">
+                <motion.p
+                  key={mode + "s"}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.32, delay: 0.06 }}
+                  style={{ fontSize: 17, lineHeight: 1.72, color: BODY, maxWidth: 480, marginTop: 24, marginBottom: 40 }}
+                >
+                  {content.sub}
+                </motion.p>
+              </AnimatePresence>
+
+              {/* CTAs */}
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={mode + "c"}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.3, delay: 0.1 }}
+                  style={{ display: "flex", alignItems: "center", gap: 28, marginBottom: 52, flexWrap: "wrap" }}
+                >
+                  <Link href={content.ctaHref} style={{ textDecoration: "none" }}>
+                    <button className="btn-primary" style={{ fontSize: 15, padding: "14px 32px", gap: 8 }}>
+                      {content.cta} <ArrowRight size={15} />
+                    </button>
+                  </Link>
+                  <Link href={content.secondaryHref} style={{ textDecoration: "none" }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 14, fontWeight: 500, color: "rgba(26,26,46,0.5)", cursor: "pointer", borderBottom: "1px solid rgba(26,26,46,0.18)", paddingBottom: 1, transition: "color 0.2s, border-color 0.2s" }}
+                      onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.color = NAVY; el.style.borderBottomColor = "rgba(26,26,46,0.5)"; }}
+                      onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.color = "rgba(26,26,46,0.5)"; el.style.borderBottomColor = "rgba(26,26,46,0.18)"; }}>
+                      {content.secondary} <ArrowUpRight size={13} />
+                    </span>
+                  </Link>
+                </motion.div>
+              </AnimatePresence>
+
+              {/* Trust badges */}
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.55 }} style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
+                {[
+                  { icon: Shield, label: "100% Insured Cargo" },
+                  { icon: TrendingUp, label: "30% Avg Cost Saving" },
+                  { icon: CheckCircle, label: "98.4% Match Rate" },
+                ].map(({ icon: Icon, label }) => (
+                  <div key={label} style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                    <Icon size={13} color={TEAL} />
+                    <span style={{ fontSize: 12.5, color: MUTED, fontWeight: 500 }}>{label}</span>
                   </div>
                 ))}
+              </motion.div>
+            </div>
 
-                <div>
-                  <label style={{ display: "block", fontSize: 10.5, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: C.textLow, marginBottom: 7 }}>Load Type</label>
-                  <div style={{ position: "relative" }}>
-                    <select className="glass-select">
-                      <option>Full Truckload (FTL)</option>
-                      <option>Part Truckload (PTL)</option>
-                      <option>Cold Chain</option>
-                      <option>Express Delivery</option>
-                    </select>
-                    <div style={{ position: "absolute", right: 15, top: "50%", transform: "translateY(-50%)", fontSize: 10, color: C.textLow, pointerEvents: "none" }}>▼</div>
+            {/* RIGHT — clean card */}
+            <motion.div
+              initial={{ opacity: 0, y: 28 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, delay: 0.15, ease: [0.25, 0.46, 0.45, 0.94] }}
+            >
+              <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,0.08)", borderRadius: 20, padding: "36px 32px", boxShadow: "0 20px 60px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.04)" }}>
+                {/* Header */}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 28 }}>
+                  <div>
+                    <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: MUTED, marginBottom: 5 }}>Instant Quote</div>
+                    <div style={{ fontSize: 20, fontWeight: 800, color: NAVY, letterSpacing: "-0.5px" }}>Get a Price in 30s</div>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 5, padding: "5px 11px", background: "#F0FBF7", border: "1px solid rgba(50,179,146,0.3)", borderRadius: 100 }}>
+                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: TEAL, display: "inline-block" }} />
+                    <span style={{ fontSize: 10.5, fontWeight: 700, color: TEAL }}>Live</span>
                   </div>
                 </div>
 
-                <button type="submit" className="btn-primary" style={{ marginTop: 8, padding: "15px 24px", fontSize: 16, width: "100%", justifyContent: "center" }}>
-                  Get Instant Quote <ArrowRight size={17} />
-                </button>
-              </form>
+                {/* Form */}
+                <form style={{ display: "flex", flexDirection: "column", gap: 13 }} onSubmit={e => e.preventDefault()}>
+                  {[
+                    { label: "Pickup City", placeholder: "e.g. Mumbai, MH" },
+                    { label: "Drop City",   placeholder: "e.g. Delhi, NCR"  },
+                  ].map(f => (
+                    <div key={f.label}>
+                      <label style={{ display: "block", fontSize: 10, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: MUTED, marginBottom: 6 }}>{f.label}</label>
+                      <div style={{ position: "relative" }}>
+                        <MapPin size={13} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "rgba(26,26,46,0.25)", pointerEvents: "none" }} />
+                        <input type="text" placeholder={f.placeholder} className="glass-input" style={{ paddingLeft: 38 }} />
+                      </div>
+                    </div>
+                  ))}
 
-              <div style={{ marginTop: 20, paddingTop: 18, borderTop: "1px solid rgba(0,0,0,0.06)", display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }}>
-                <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#16A34A", boxShadow: "0 0 6px rgba(22,163,74,0.5)", flexShrink: 0 }} />
-                <span style={{ fontSize: 12, color: C.textLow }}>
-                  Avg. quote in <strong style={{ color: C.textMid }}>28 seconds</strong> · No commitment
-                </span>
-              </div>
-            </div>
-          </motion.div>
+                  <div>
+                    <label style={{ display: "block", fontSize: 10, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: MUTED, marginBottom: 6 }}>Load Type</label>
+                    <div style={{ position: "relative" }}>
+                      <select className="glass-select">
+                        <option>Full Truckload (FTL)</option>
+                        <option>Part Truckload (PTL)</option>
+                        <option>Cold Chain</option>
+                        <option>Express Delivery</option>
+                      </select>
+                      <div style={{ position: "absolute", right: 13, top: "50%", transform: "translateY(-50%)", fontSize: 9, color: MUTED, pointerEvents: "none" }}>▼</div>
+                    </div>
+                  </div>
 
-          {/* Live dispatch tags */}
-          <motion.div style={{ position: "absolute", right: -24, top: "8%", display: "flex", flexDirection: "column", gap: 8, zIndex: 10, x: tagTX, y: tagTY, pointerEvents: "none" }}>
-            <AnimatePresence>
-              {visibleIdx.map(i => <LiveTag key={i} event={LIVE_EVENTS[i]} />)}
-            </AnimatePresence>
-          </motion.div>
+                  <button type="submit" className="btn-primary" style={{ marginTop: 6, padding: "14px 24px", fontSize: 14.5, width: "100%", justifyContent: "center" }}>
+                    Get Instant Quote <ArrowRight size={15} />
+                  </button>
+                </form>
 
-          {/* Match rate badge */}
-          <motion.div style={{ position: "absolute", left: -24, bottom: "10%", zIndex: 10, x: badgeTX, y: badgeTY }} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.9 }}>
-            <div style={{ padding: "14px 18px", background: "rgba(255,255,255,0.72)", backdropFilter: "blur(40px) saturate(200%)", WebkitBackdropFilter: "blur(40px) saturate(200%)", borderTop: "1px solid rgba(255,255,255,0.98)", borderLeft: "1px solid rgba(255,255,255,0.75)", borderRight: "1px solid rgba(0,0,0,0.05)", borderBottom: "1px solid rgba(0,0,0,0.06)", borderRadius: 16, boxShadow: "inset 0 1.5px 0 rgba(255,255,255,1), 0 8px 28px rgba(0,0,0,0.08)" }}>
-              <div style={{ fontSize: 10.5, color: "#0D9488", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 4 }}>Match Rate</div>
-              <div style={{ fontSize: 30, fontWeight: 900, color: C.text, letterSpacing: "-1.5px", lineHeight: 1 }}>
-                98.4<span style={{ fontSize: 15, color: C.textLow }}>%</span>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* STATS */}
-      <section style={{ background: "rgba(255,255,255,0.5)", backdropFilter: "blur(40px)", WebkitBackdropFilter: "blur(40px)", borderTop: "1px solid rgba(255,255,255,0.9)", borderBottom: "1px solid rgba(0,0,0,0.05)", padding: "44px 40px" }}>
-        <div className="stats-grid" style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 24 }}>
-          <StatCounter value={50000} suffix="+" label="Trucks on Platform" />
-          <StatCounter value={800} suffix="" label="Cities Covered" />
-          <StatCounter value={2} suffix="M+" label="Tons Moved" />
-          <StatCounter value={4} suffix="hr" label="Avg Match Time" />
-        </div>
-      </section>
-
-      {/* HOW IT WORKS */}
-      <section style={{ maxWidth: 1280, margin: "0 auto", padding: "100px 40px", width: "100%" }}>
-        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} style={{ textAlign: "center", marginBottom: 60 }}>
-          <span className="chip" style={{ marginBottom: 16, display: "inline-flex" }}>HOW IT WORKS</span>
-          <h2 style={{ fontSize: "clamp(28px,3vw,46px)", fontWeight: 900, letterSpacing: "-1.5px", color: C.text, marginTop: 14 }}>
-            Post to delivery,<br /><span className="text-gradient-blue">in four hours flat.</span>
-          </h2>
-        </motion.div>
-
-        <div className="steps-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 20, position: "relative" }}>
-          <div className="connect-line" style={{ position: "absolute", top: 52, left: "16%", right: "16%", height: 1, background: "linear-gradient(90deg, transparent, rgba(99,102,241,0.2), rgba(13,148,136,0.2), transparent)", pointerEvents: "none" }} />
-          {[
-            { icon: Package, step: "01", title: "Post Your Load",  desc: "Enter pickup, drop, load type and weight. Get market pricing instantly — no calls, no waiting." },
-            { icon: Zap,     step: "02", title: "Get Matched",     desc: "Our algorithm pairs you with the nearest verified carrier. Typical match: under 4 hours." },
-            { icon: MapPin,  step: "03", title: "Track Live",      desc: "Real-time GPS, digital proof of delivery, and milestone alerts straight to your phone." },
-          ].map((s, i) => (
-            <motion.div key={i} initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.13 }}>
-              <div className="liquid liquid-shimmer liquid-hover" style={{ padding: 32, height: "100%", borderRadius: 20 }}>
-                <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: "0.1em", color: "rgba(99,102,241,0.6)", marginBottom: 18, textTransform: "uppercase" }}>Step {s.step}</div>
-                <div style={{ width: 50, height: 50, borderRadius: 13, background: "rgba(99,102,241,0.08)", borderTop: "1px solid rgba(99,102,241,0.3)", borderLeft: "1px solid rgba(99,102,241,0.15)", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 20, boxShadow: "inset 0 1px 0 rgba(255,255,255,0.8)" }}>
-                  <s.icon size={22} color="#6366F1" />
+                <div style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid rgba(0,0,0,0.06)", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                  <div style={{ width: 5, height: 5, borderRadius: "50%", background: "#16A34A" }} />
+                  <span style={{ fontSize: 12, color: MUTED }}>
+                    Avg. quote in <strong style={{ color: NAVY }}>28 seconds</strong> · No commitment
+                  </span>
                 </div>
-                <h3 style={{ fontSize: 19, fontWeight: 700, color: C.text, marginBottom: 10 }}>{s.title}</h3>
-                <p style={{ fontSize: 14, lineHeight: 1.72, color: C.textMid }}>{s.desc}</p>
               </div>
             </motion.div>
-          ))}
+          </div>
         </div>
       </section>
 
-      {/* SERVICES */}
-      <section style={{ maxWidth: 1280, margin: "0 auto", padding: "0 40px 100px", width: "100%" }}>
-        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} style={{ marginBottom: 44 }}>
-          <h2 style={{ fontSize: "clamp(26px,3vw,42px)", fontWeight: 900, letterSpacing: "-1px", color: C.text }}>Solutions for every load type</h2>
-          <p style={{ marginTop: 10, fontSize: 16, color: C.textMid }}>FTL, PTL, refrigerated, or time-critical — one platform handles it all.</p>
-        </motion.div>
-
-        <div className="services-grid" style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 16 }}>
-          {[
-            { icon: Building2,            title: "Full Truckload", abbr: "FTL",  desc: "Dedicated truck, one shipper, direct route. Best for 10+ tonnes.",           color: "#6366F1", bg: "rgba(99,102,241,0.08)",  border: "rgba(99,102,241,0.25)"  },
-            { icon: Package,              title: "Part Truckload", abbr: "PTL",  desc: "Share space, share cost. Ideal for 1–10 tonne shipments.",                   color: "#0D9488", bg: "rgba(13,148,136,0.08)",  border: "rgba(13,148,136,0.25)"  },
-            { icon: ThermometerSnowflake, title: "Cold Chain",     abbr: "COLD", desc: "Temperature-controlled for pharma, dairy, and fresh produce.",                color: "#2563EB", bg: "rgba(37,99,235,0.08)",   border: "rgba(37,99,235,0.25)"   },
-            { icon: Clock,                title: "Express",        abbr: "EXP",  desc: "Team-driver relay for 24-hour guaranteed door-to-door.",                      color: "#D97706", bg: "rgba(217,119,6,0.08)",  border: "rgba(217,119,6,0.25)"   },
-          ].map((s, i) => (
-            <motion.div key={i} initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.07 }}>
-              <div className="liquid liquid-shimmer liquid-hover" style={{ padding: 28, height: "100%", borderRadius: 20, position: "relative", overflow: "hidden" }}>
-                <div style={{ position: "absolute", top: -20, right: -20, width: 120, height: 120, borderRadius: "50%", background: s.bg, filter: "blur(20px)", opacity: 0.8, pointerEvents: "none" }} />
-                <div style={{ width: 44, height: 44, borderRadius: 12, background: s.bg, borderTop: `1px solid ${s.border}`, borderLeft: `1px solid ${s.border}88`, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 18, boxShadow: "inset 0 1px 0 rgba(255,255,255,0.8)" }}>
-                  <s.icon size={20} color={s.color} />
-                </div>
-                <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 8 }}>
-                  <h3 style={{ fontSize: 16, fontWeight: 700, color: C.text }}>{s.title}</h3>
-                  <span style={{ fontSize: 9.5, fontWeight: 800, color: s.color, letterSpacing: "0.1em" }}>{s.abbr}</span>
-                </div>
-                <p style={{ fontSize: 13, lineHeight: 1.65, color: C.textMid }}>{s.desc}</p>
+      {/* ── PARTNER LOGO BAR ──────────────────────────────────────────── */}
+      <section style={{ borderTop: "1px solid rgba(0,0,0,0.06)", borderBottom: "1px solid rgba(0,0,0,0.06)", background: "#fff", padding: "28px 0", overflow: "hidden" }}>
+        <div style={{ marginBottom: 14, textAlign: "center", fontSize: 9.5, fontWeight: 700, letterSpacing: "0.15em", textTransform: "uppercase", color: "rgba(26,26,46,0.3)" }}>
+          Trusted by India's largest enterprises
+        </div>
+        <div style={{ overflow: "hidden", maskImage: "linear-gradient(90deg, transparent, black 12%, black 88%, transparent)" }}>
+          <div className="ticker-track" style={{ display: "flex", gap: 64, whiteSpace: "nowrap", width: "fit-content" }}>
+            {[...PARTNERS, ...PARTNERS].map((name, i) => (
+              <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+                <div style={{ width: 20, height: 20, borderRadius: 5, background: "rgba(0,0,0,0.07)" }} />
+                <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.05em", color: "rgba(26,26,46,0.22)", fontVariant: "all-small-caps" }}>{name}</span>
               </div>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      {/* LOGOS */}
-      <section style={{ borderTop: "1px solid rgba(0,0,0,0.05)", borderBottom: "1px solid rgba(0,0,0,0.05)", padding: "34px 0", overflow: "hidden", background: "rgba(255,255,255,0.4)" }}>
-        <div style={{ marginBottom: 18, textAlign: "center", fontSize: 10.5, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: C.textLowest }}>
-          Trusted by India's Largest Enterprises
-        </div>
-        <div style={{ overflow: "hidden", maskImage: "linear-gradient(90deg, transparent, black 14%, black 86%, transparent)" }}>
-          <div className="ticker-track" style={{ display: "flex", gap: 72, whiteSpace: "nowrap", width: "fit-content" }}>
-            {["TATA STEEL","RELIANCE","MAHINDRA","ASIAN PAINTS","ITC","DABUR","TATA STEEL","RELIANCE","MAHINDRA","ASIAN PAINTS","ITC","DABUR"].map((l, i) => (
-              <span key={i} style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-0.5px", color: "rgba(0,0,0,0.15)", flexShrink: 0 }}>{l}</span>
             ))}
           </div>
         </div>
       </section>
 
-      {/* CTA */}
-      <section style={{ maxWidth: 1280, margin: "0 auto", padding: "100px 40px", width: "100%" }}>
-        <motion.div initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-          <div className="liquid-strong" style={{ padding: "76px 52px", textAlign: "center", position: "relative" }}>
-            <div style={{ position: "absolute", top: "40%", left: "50%", transform: "translate(-50%,-50%)", width: 640, height: 320, background: "radial-gradient(ellipse, rgba(99,102,241,0.1) 0%, transparent 70%)", filter: "blur(60px)", pointerEvents: "none" }} />
-            <span className="chip" style={{ marginBottom: 20, display: "inline-flex" }}>GET STARTED</span>
-            <h2 style={{ fontSize: "clamp(30px,4vw,58px)", fontWeight: 900, letterSpacing: "-2px", color: C.text, marginBottom: 16, marginTop: 14 }}>
-              Ready to ship smarter?
+      {/* ── STATS ─────────────────────────────────────────────────────── */}
+      <section style={{ padding: "72px 48px", maxWidth: 1280, margin: "0 auto", width: "100%" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 0 }}>
+          {[
+            { value: 50000, suffix: "+", label: "Trucks on Platform" },
+            { value: 800,   suffix: "",  label: "Cities Connected"   },
+            { value: 2,     suffix: "M+",label: "Tons Moved / Month" },
+            { value: 4,     suffix: "hr",label: "Avg Match Time"     },
+          ].map((s, i) => (
+            <motion.div key={i} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }}
+              style={{ padding: "0 32px", borderRight: i < 3 ? "1px solid rgba(0,0,0,0.07)" : "none" }}>
+              <Stat {...s} />
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* ── HOW IT WORKS ──────────────────────────────────────────────── */}
+      <section style={{ background: "#fff", borderTop: "1px solid rgba(0,0,0,0.06)", borderBottom: "1px solid rgba(0,0,0,0.06)", padding: "80px 48px" }}>
+        <div style={{ maxWidth: 1280, margin: "0 auto" }}>
+          <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} style={{ marginBottom: 56 }}>
+            <span className="chip" style={{ marginBottom: 14, display: "inline-flex" }}>HOW IT WORKS</span>
+            <h2 style={{ fontSize: "clamp(28px,3vw,44px)", fontWeight: 800, letterSpacing: "-1.5px", color: NAVY, marginTop: 12, maxWidth: 460 }}>
+              Post to delivery,<br />in four hours flat.
             </h2>
-            <p style={{ fontSize: 18, color: C.textMid, maxWidth: 480, margin: "0 auto 44px" }}>
-              Join thousands of businesses moving goods across India with zero wasted capacity.
+          </motion.div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 1, background: "rgba(0,0,0,0.07)", border: "1px solid rgba(0,0,0,0.07)", borderRadius: 16, overflow: "hidden" }}>
+            {[
+              { icon: Package, step: "01", title: "Post Your Load",   desc: "Enter pickup, drop, load type and weight. Get market pricing instantly — no calls, no back-and-forth." },
+              { icon: Zap,     step: "02", title: "Get Matched",      desc: "Our algorithm pairs you with the nearest verified carrier. Typical match time is under four hours." },
+              { icon: MapPin,  step: "03", title: "Track Live",       desc: "Real-time GPS, digital proof of delivery, and milestone alerts delivered straight to your phone." },
+            ].map((s, i) => (
+              <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}>
+                <div style={{ background: "#fff", padding: "40px 36px", height: "100%" }}>
+                  <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: "0.14em", color: TEAL, marginBottom: 20, textTransform: "uppercase" }}>Step {s.step}</div>
+                  <div style={{ width: 44, height: 44, borderRadius: 12, border: "1px solid rgba(0,0,0,0.08)", background: "#FAFAFB", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 20 }}>
+                    <s.icon size={20} color={NAVY} strokeWidth={1.8} />
+                  </div>
+                  <h3 style={{ fontSize: 18, fontWeight: 700, color: NAVY, marginBottom: 10, letterSpacing: "-0.3px" }}>{s.title}</h3>
+                  <p style={{ fontSize: 14, lineHeight: 1.72, color: BODY }}>{s.desc}</p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── SERVICES ──────────────────────────────────────────────────── */}
+      <section style={{ padding: "80px 48px", maxWidth: 1280, margin: "0 auto", width: "100%" }}>
+        <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 44 }}>
+          <div>
+            <span className="chip" style={{ marginBottom: 14, display: "inline-flex" }}>SOLUTIONS</span>
+            <h2 style={{ fontSize: "clamp(26px,2.8vw,40px)", fontWeight: 800, letterSpacing: "-1px", color: NAVY, marginTop: 12 }}>
+              The right vehicle<br />for every load.
+            </h2>
+          </div>
+          <Link href="/services" style={{ textDecoration: "none" }}>
+            <span style={{ fontSize: 13.5, fontWeight: 500, color: MUTED, borderBottom: "1px solid rgba(26,26,46,0.18)", paddingBottom: 1, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>
+              All services <ArrowUpRight size={13} />
+            </span>
+          </Link>
+        </motion.div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 16 }}>
+          {[
+            { icon: Package,              abbr: "FTL",  title: "Full Truckload",  desc: "Dedicated truck, direct route, fastest transit. Ideal for 10+ tonnes." },
+            { icon: Clock,                abbr: "PTL",  title: "Part Truckload",  desc: "Pay only for the space you use. Hub-and-spoke network, 1–10 tonnes." },
+            { icon: ThermometerSnowflake, abbr: "COLD", title: "Cold Chain",      desc: "−20°C to +25°C refrigerated transit for pharma, dairy, and fresh produce." },
+            { icon: Zap,                  abbr: "EXP",  title: "Express Relay",   desc: "Team-driver relay for non-stop 24-hour guaranteed door-to-door delivery." },
+          ].map((s, i) => (
+            <motion.div key={i} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.07 }}>
+              <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,0.07)", borderRadius: 16, padding: "28px 24px", height: "100%", transition: "box-shadow 0.25s ease, transform 0.25s ease", cursor: "pointer" }}
+                onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.boxShadow = "0 12px 40px rgba(0,0,0,0.09)"; el.style.transform = "translateY(-3px)"; }}
+                onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.boxShadow = "none"; el.style.transform = "translateY(0)"; }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 22 }}>
+                  <div style={{ width: 42, height: 42, borderRadius: 11, border: "1px solid rgba(0,0,0,0.07)", background: "#FAFAFB", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <s.icon size={19} color={NAVY} strokeWidth={1.8} />
+                  </div>
+                  <span style={{ fontSize: 9.5, fontWeight: 800, letterSpacing: "0.1em", color: TEAL, background: "#F0FBF7", border: "1px solid rgba(50,179,146,0.25)", borderRadius: 100, padding: "3px 9px" }}>{s.abbr}</span>
+                </div>
+                <h3 style={{ fontSize: 15.5, fontWeight: 700, color: NAVY, marginBottom: 9, letterSpacing: "-0.2px" }}>{s.title}</h3>
+                <p style={{ fontSize: 13, lineHeight: 1.65, color: BODY }}>{s.desc}</p>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* ── TESTIMONIAL / CTA BAR ─────────────────────────────────────── */}
+      <section style={{ background: NAVY, padding: "72px 48px" }}>
+        <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 80, alignItems: "center" }}>
+          <motion.div initial={{ opacity: 0, x: -20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }}>
+            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: TEAL, marginBottom: 20 }}>Customer Story</div>
+            <blockquote style={{ fontSize: "clamp(20px,2.2vw,28px)", fontWeight: 600, lineHeight: 1.45, color: "rgba(255,255,255,0.9)", fontStyle: "italic", marginBottom: 24, letterSpacing: "-0.5px" }}>
+              "FreightFlow cut our logistics cost by 28% in the first quarter. The match times are genuinely astonishing."
+            </blockquote>
+            <div>
+              <div style={{ fontWeight: 600, fontSize: 14, color: "#fff" }}>Aditya Singhania</div>
+              <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", marginTop: 3 }}>Head of Supply Chain, Mahindra Retail</div>
+            </div>
+          </motion.div>
+
+          <motion.div initial={{ opacity: 0, x: 20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} style={{ textAlign: "right" }}>
+            <h2 style={{ fontSize: "clamp(28px,3vw,44px)", fontWeight: 800, letterSpacing: "-1.5px", color: "#fff", marginBottom: 20, lineHeight: 1.1 }}>
+              Ready to move<br />smarter?
+            </h2>
+            <p style={{ fontSize: 16, color: "rgba(255,255,255,0.5)", marginBottom: 32, lineHeight: 1.65 }}>
+              Join 10,000+ shippers and carriers already on the platform.
             </p>
-            <div style={{ display: "flex", gap: 14, justifyContent: "center", flexWrap: "wrap" }}>
+            <div style={{ display: "flex", gap: 14, justifyContent: "flex-end", flexWrap: "wrap" }}>
               <Link href="/quote" style={{ textDecoration: "none" }}>
-                <button className="btn-primary" style={{ fontSize: 16, padding: "15px 38px" }}>Post a Load <ArrowRight size={17} /></button>
+                <button style={{ padding: "13px 28px", background: "#fff", color: NAVY, border: "none", borderRadius: 100, fontWeight: 700, fontSize: 14, cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", gap: 7, transition: "all 0.2s ease", boxShadow: "0 4px 20px rgba(0,0,0,0.25)" }}>
+                  Post a Load <ArrowRight size={14} />
+                </button>
               </Link>
               <Link href="/contact" style={{ textDecoration: "none" }}>
-                <button className="btn-amber" style={{ fontSize: 16, padding: "15px 38px" }}>Become a Carrier</button>
+                <button style={{ padding: "13px 24px", background: "transparent", color: "rgba(255,255,255,0.6)", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 100, fontWeight: 500, fontSize: 14, cursor: "pointer", fontFamily: "inherit", transition: "all 0.2s ease" }}>
+                  Talk to Sales
+                </button>
               </Link>
             </div>
-          </div>
-        </motion.div>
+          </motion.div>
+        </div>
       </section>
 
       <style>{`
         @media (max-width: 900px) {
-          .hero-section { grid-template-columns: 1fr !important; padding: 40px 20px 60px !important; }
-          .steps-grid { grid-template-columns: 1fr !important; }
-          .connect-line { display: none; }
-          .services-grid { grid-template-columns: repeat(2,1fr) !important; }
-        }
-        @media (max-width: 540px) {
-          .services-grid { grid-template-columns: 1fr !important; }
+          .hero-grid { grid-template-columns: 1fr !important; }
           .stats-grid { grid-template-columns: repeat(2,1fr) !important; }
-        }
-        @keyframes ping {
-          0%, 100% { opacity: 1; transform: scale(1); }
-          50% { opacity: 0.5; transform: scale(1.5); }
+          .steps-grid { grid-template-columns: 1fr !important; }
+          .services-grid { grid-template-columns: repeat(2,1fr) !important; }
+          .cta-grid { grid-template-columns: 1fr !important; text-align: left !important; }
         }
       `}</style>
     </div>
