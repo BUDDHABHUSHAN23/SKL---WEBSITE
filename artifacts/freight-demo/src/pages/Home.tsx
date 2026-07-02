@@ -1,13 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, ArrowUpRight, Package, Zap, MapPin, ThermometerSnowflake, Clock, Shield, TrendingUp, CheckCircle, Star } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Package, Zap, MapPin, Shield, TrendingUp, CheckCircle, Star, FileCheck, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "wouter";
 
 const NAVY = "#1A1A2E";
 const NAVY2 = "#29488C";
 const TEAL = "#32B392";
 const BODY = "#4A5568";
-const MUTED = "rgba(26,26,46,0.38)";
+const MUTED = "rgba(26,26,46,0.55)";
 
 /* ─── count-up ────────────────────────────────────────────────── */
 function useCountUp(target: number, duration = 1600) {
@@ -40,7 +40,7 @@ function Stat({ value, suffix, label }: { value: number; suffix: string; label: 
       <div style={{ fontSize: 36, fontWeight: 800, color: NAVY, letterSpacing: "-1.5px", lineHeight: 1 }}>
         {val.toLocaleString()}{suffix}
       </div>
-      <div style={{ marginTop: 6, fontSize: 11.5, fontWeight: 600, color: MUTED, textTransform: "uppercase", letterSpacing: "0.1em" }}>
+      <div style={{ marginTop: 8, fontSize: 11.5, fontWeight: 700, color: "rgba(26,26,46,0.62)", textTransform: "uppercase", letterSpacing: "0.1em" }}>
         {label}
       </div>
     </div>
@@ -64,8 +64,8 @@ export default function Home() {
 
   const shipper = {
     eyebrow: "For Shippers",
-    h1: "Building Trust",
-    h2: "Beyond Borders.",
+    h1: "Moving India,",
+    h2: "Mile after mile.",
     sub: "India's most reliable full-truckload network. 50,000 verified trucks across 800 cities — matching your cargo to the right carrier in under 4 hours.",
     cta: "Post a Load",
     ctaHref: "/quote",
@@ -115,10 +115,10 @@ export default function Home() {
             <source src="https://assets.mixkit.co/videos/preview/mixkit-aerial-view-of-a-highway-in-the-desert-4413-large.mp4" type="video/mp4" />
             <source src="https://assets.mixkit.co/videos/preview/mixkit-truck-on-a-highway-at-sunset-1210-large.mp4" type="video/mp4" />
           </video>
-          {/* Overlay — enough to read text, but video is visible */}
+          {/* Overlay — thinned so the highway video reads more strongly */}
           <div style={{
             position: "absolute", inset: 0,
-            background: "linear-gradient(180deg, rgba(250,250,251,0.82) 0%, rgba(250,250,251,0.70) 50%, rgba(250,250,251,0.88) 100%)",
+            background: "linear-gradient(180deg, rgba(250,250,251,0.62) 0%, rgba(250,250,251,0.55) 45%, rgba(250,250,251,0.88) 100%)",
           }} />
           {/* Dot grid overlay */}
           <div style={{
@@ -136,10 +136,10 @@ export default function Home() {
           transform: "translate(-50%, -52%)",
           fontSize: "clamp(80px,14vw,180px)",
           fontWeight: 900, letterSpacing: "-5px",
-          color: "rgba(26,26,46,0.028)",
+          color: "rgba(26,26,46,0.038)",
           whiteSpace: "nowrap", userSelect: "none", pointerEvents: "none", zIndex: 1, lineHeight: 1,
         }}>
-          WORLDWIDE
+          BHARAT
         </div>
 
         {/* Thin top border */}
@@ -226,9 +226,9 @@ export default function Home() {
                   { icon: CheckCircle, label: "98.4% Match Rate" },
                   { icon: Star, label: "4.9 / 5 Rating" },
                 ].map(({ icon: Icon, label }) => (
-                  <div key={label} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <Icon size={12} color={TEAL} />
-                    <span style={{ fontSize: 12, color: MUTED, fontWeight: 500 }}>{label}</span>
+                  <div key={label} style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                    <Icon size={13} color={TEAL} />
+                    <span style={{ fontSize: 12.5, color: BODY, fontWeight: 600 }}>{label}</span>
                   </div>
                 ))}
               </motion.div>
@@ -302,15 +302,15 @@ export default function Home() {
 
       {/* ── PARTNER LOGO BAR ──────────────────────────────────────── */}
       <section style={{ borderTop: "1px solid rgba(0,0,0,0.06)", borderBottom: "1px solid rgba(0,0,0,0.06)", background: "#fff", padding: "26px 0", overflow: "hidden", position: "relative", zIndex: 10 }}>
-        <div style={{ marginBottom: 13, textAlign: "center", fontSize: 9.5, fontWeight: 700, letterSpacing: "0.15em", textTransform: "uppercase", color: "rgba(26,26,46,0.28)" }}>
+        <div style={{ marginBottom: 14, textAlign: "center", fontSize: 10, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: "rgba(26,26,46,0.55)" }}>
           Trusted by India's largest enterprises
         </div>
         <div style={{ overflow: "hidden", maskImage: "linear-gradient(90deg, transparent, black 10%, black 90%, transparent)" }}>
           <div className="ticker-track" style={{ display: "flex", gap: 60, whiteSpace: "nowrap", width: "fit-content", alignItems: "center" }}>
             {[...PARTNERS, ...PARTNERS].map((name, i) => (
               <div key={`ticker-${i}`} style={{ display: "flex", alignItems: "center", gap: 9, flexShrink: 0 }}>
-                <div style={{ width: 18, height: 18, borderRadius: 4, background: "rgba(0,0,0,0.08)" }} />
-                <span style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: "0.06em", color: "rgba(26,26,46,0.2)", textTransform: "uppercase" }}>{name}</span>
+                <div style={{ width: 18, height: 18, borderRadius: 4, background: "rgba(0,0,0,0.18)" }} />
+                <span style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: "0.06em", color: "rgba(26,26,46,0.55)", textTransform: "uppercase" }}>{name}</span>
               </div>
             ))}
           </div>
@@ -339,16 +339,17 @@ export default function Home() {
         <div style={{ maxWidth: 1280, margin: "0 auto" }}>
           <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} style={{ marginBottom: 52 }}>
             <span className="chip" style={{ marginBottom: 14, display: "inline-flex" }}>HOW IT WORKS</span>
-            <h2 style={{ fontSize: "clamp(28px,3vw,44px)", fontWeight: 800, letterSpacing: "-1.5px", color: NAVY, marginTop: 12, maxWidth: 440 }}>
-              Post to delivery,<br />in four hours flat.
+            <h2 style={{ fontSize: "clamp(28px,3vw,44px)", fontWeight: 800, letterSpacing: "-1.5px", color: NAVY, marginTop: 12, maxWidth: 520 }}>
+              From load list to<br />proof of delivery.
             </h2>
           </motion.div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 1, background: "rgba(0,0,0,0.07)", border: "1px solid rgba(0,0,0,0.07)", borderRadius: 16, overflow: "hidden" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 1, background: "rgba(0,0,0,0.07)", border: "1px solid rgba(0,0,0,0.07)", borderRadius: 16, overflow: "hidden" }}>
             {[
-              { icon: Package, step: "01", title: "Post Your Load",  desc: "Enter pickup, drop, load type and weight. Get market pricing instantly — no calls, no back-and-forth." },
-              { icon: Zap,     step: "02", title: "Get Matched",     desc: "Our algorithm pairs you with the nearest verified carrier. Typical match time is under four hours." },
-              { icon: MapPin,  step: "03", title: "Track Live",      desc: "Real-time GPS updates, digital ePOD, and milestone alerts delivered straight to your phone." },
+              { icon: Package,   step: "01", title: "Book",   desc: "Enter pickup, drop, load type and weight. Get market pricing instantly — no calls, no back-and-forth." },
+              { icon: Zap,       step: "02", title: "Match",  desc: "Our engine pairs you with the nearest verified carrier. Typical match time under four hours." },
+              { icon: MapPin,    step: "03", title: "Move",   desc: "Live GPS, temperature, and door sensors stream into your dashboard end-to-end." },
+              { icon: FileCheck, step: "04", title: "Prove",  desc: "Digital POD, e-invoice, and analytics land in your inbox before the truck heads back." },
             ].map((s, i) => (
               <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}>
                 <div style={{ background: "#fff", padding: "40px 36px", height: "100%" }}>
@@ -383,82 +384,107 @@ export default function Home() {
 
         {/* Image + service cards grid */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16 }}>
-          {/* Big image card */}
+          {/* Big image card — FTL */}
           <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} style={{ gridRow: "span 2" }}>
-            <div style={{ borderRadius: 16, overflow: "hidden", height: "100%", minHeight: 420, position: "relative", background: "#E8ECF4" }}>
-              <img
-                src="https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=800&q=75"
-                alt="Freight truck on highway"
-                style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center" }}
-                loading="lazy"
-              />
-              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(0deg, rgba(26,26,46,0.65) 0%, transparent 55%)" }} />
-              <div style={{ position: "absolute", bottom: 24, left: 24, right: 24 }}>
-                <span style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "rgba(255,255,255,0.7)", marginBottom: 8, display: "block" }}>Full Truckload</span>
-                <div style={{ fontSize: 18, fontWeight: 700, color: "#fff", lineHeight: 1.3 }}>Dedicated trucks, direct routes. Pan-India.</div>
+            <Link href="/services#ftl" style={{ textDecoration: "none", display: "block", height: "100%" }}>
+              <div style={{ borderRadius: 16, overflow: "hidden", height: "100%", minHeight: 420, position: "relative", background: "#E8ECF4" }}>
+                <img
+                  src="https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?w=1000&q=80&auto=format&fit=crop"
+                  alt="Freight truck on highway"
+                  style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center", transition: "transform 0.5s ease" }}
+                  loading="lazy"
+                  onMouseEnter={e => (e.currentTarget.style.transform = "scale(1.04)")}
+                  onMouseLeave={e => (e.currentTarget.style.transform = "scale(1)")}
+                />
+                <div style={{ position: "absolute", inset: 0, background: "linear-gradient(0deg, rgba(26,26,46,0.72) 0%, transparent 55%)" }} />
+                <div style={{ position: "absolute", top: 20, left: 20, padding: "6px 12px", background: "rgba(255,255,255,0.95)", color: NAVY, borderRadius: 100, fontSize: 11, fontWeight: 800, letterSpacing: "0.06em", backdropFilter: "blur(10px)" }}>
+                  01 / 04
+                </div>
+                <div style={{ position: "absolute", bottom: 24, left: 24, right: 24 }}>
+                  <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: TEAL, marginBottom: 10, display: "block" }}>Full Truckload</span>
+                  <div style={{ fontSize: 22, fontWeight: 800, color: "#fff", lineHeight: 1.18, letterSpacing: "-0.5px" }}>Dedicated trucks.<br />Direct routes. Pan-India.</div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 14, fontSize: 12, fontWeight: 600, color: "rgba(255,255,255,0.85)" }}>
+                    Explore FTL <ArrowUpRight size={13} />
+                  </div>
+                </div>
               </div>
-            </div>
+            </Link>
           </motion.div>
 
-          {/* Top right image */}
+          {/* Top right image — Cold Chain */}
           <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.1 }}>
-            <div style={{ borderRadius: 16, overflow: "hidden", height: 200, position: "relative", background: "#E8F4EF" }}>
-              <img
-                src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=75"
-                alt="Cold chain logistics"
-                style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                loading="lazy"
-              />
-              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(0deg, rgba(26,26,46,0.55) 0%, transparent 60%)" }} />
-              <div style={{ position: "absolute", bottom: 16, left: 18 }}>
-                <div style={{ fontSize: 10.5, fontWeight: 700, color: "rgba(255,255,255,0.7)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 4 }}>Cold Chain</div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: "#fff" }}>−20°C to +25°C transport</div>
+            <Link href="/services#cold" style={{ textDecoration: "none" }}>
+              <div style={{ borderRadius: 16, overflow: "hidden", height: 200, position: "relative", background: "#E8F4EF" }}>
+                <img
+                  src="https://images.unsplash.com/photo-1519003722824-194d4455a60c?w=800&q=80&auto=format&fit=crop"
+                  alt="Cold chain logistics"
+                  style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.5s ease" }}
+                  loading="lazy"
+                  onMouseEnter={e => (e.currentTarget.style.transform = "scale(1.04)")}
+                  onMouseLeave={e => (e.currentTarget.style.transform = "scale(1)")}
+                />
+                <div style={{ position: "absolute", inset: 0, background: "linear-gradient(0deg, rgba(26,26,46,0.65) 0%, transparent 60%)" }} />
+                <div style={{ position: "absolute", top: 14, left: 14, padding: "4px 9px", background: "rgba(255,255,255,0.95)", color: NAVY, borderRadius: 100, fontSize: 10, fontWeight: 800, letterSpacing: "0.06em" }}>03</div>
+                <div style={{ position: "absolute", bottom: 16, left: 18, right: 18 }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: TEAL, letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 4 }}>Cold Chain</div>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: "#fff", letterSpacing: "-0.3px" }}>−20 °C to +25 °C, monitored</div>
+                </div>
               </div>
-            </div>
+            </Link>
           </motion.div>
 
-          {/* Top right card */}
+          {/* Top right card — Express */}
           <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.15 }}>
-            <div style={{ background: NAVY, borderRadius: 16, height: 200, padding: "24px 22px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: TEAL, letterSpacing: "0.12em", textTransform: "uppercase" }}>Express Relay</div>
-              <div>
-                <div style={{ fontSize: 28, fontWeight: 900, color: "#fff", letterSpacing: "-1px", lineHeight: 1 }}>24hr</div>
-                <div style={{ fontSize: 13, color: "rgba(255,255,255,0.55)", marginTop: 6 }}>Guaranteed door-to-door with team-driver relay and SLA penalty protection.</div>
+            <Link href="/services#express" style={{ textDecoration: "none" }}>
+              <div style={{ background: NAVY, borderRadius: 16, height: 200, padding: "22px 22px", display: "flex", flexDirection: "column", justifyContent: "space-between", position: "relative", overflow: "hidden" }}>
+                <div style={{ position: "absolute", top: -60, right: -60, width: 200, height: 200, background: "radial-gradient(circle, rgba(50,179,146,0.22) 0%, transparent 65%)", pointerEvents: "none" }} />
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", position: "relative" }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: TEAL, letterSpacing: "0.14em", textTransform: "uppercase" }}>Express Relay · 04</div>
+                </div>
+                <div style={{ position: "relative" }}>
+                  <div style={{ fontSize: 34, fontWeight: 900, color: "#fff", letterSpacing: "-1.4px", lineHeight: 1 }}>24<span style={{ color: TEAL }}>hr</span></div>
+                  <div style={{ fontSize: 13, color: "rgba(255,255,255,0.65)", marginTop: 8, lineHeight: 1.5 }}>Guaranteed door-to-door with team-driver relay and SLA penalty protection.</div>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, position: "relative" }}>
+                  <div className="pulse-dot" style={{ width: 6, height: 6 }} />
+                  <span style={{ fontSize: 11, color: "rgba(255,255,255,0.55)" }}>Active on 12 corridors right now</span>
+                </div>
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <div style={{ width: 6, height: 6, borderRadius: "50%", background: TEAL }} />
-                <span style={{ fontSize: 11, color: "rgba(255,255,255,0.45)" }}>Available 24/7 across highway corridors</span>
-              </div>
-            </div>
+            </Link>
           </motion.div>
 
-          {/* Bottom right image */}
+          {/* Bottom right image — PTL */}
           <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.2 }}>
-            <div style={{ borderRadius: 16, overflow: "hidden", height: 200, position: "relative", background: "#F4EEE8" }}>
-              <img
-                src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=800&q=75"
-                alt="Container logistics"
-                style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                loading="lazy"
-              />
-              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(0deg, rgba(26,26,46,0.55) 0%, transparent 60%)" }} />
-              <div style={{ position: "absolute", bottom: 16, left: 18 }}>
-                <div style={{ fontSize: 10.5, fontWeight: 700, color: "rgba(255,255,255,0.7)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 4 }}>Part Truckload</div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: "#fff" }}>Share cost, not quality</div>
+            <Link href="/services#ptl" style={{ textDecoration: "none" }}>
+              <div style={{ borderRadius: 16, overflow: "hidden", height: 200, position: "relative", background: "#F4EEE8" }}>
+                <img
+                  src="https://images.unsplash.com/photo-1553413077-190dd305871c?w=800&q=80&auto=format&fit=crop"
+                  alt="Warehouse hub"
+                  style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.5s ease" }}
+                  loading="lazy"
+                  onMouseEnter={e => (e.currentTarget.style.transform = "scale(1.04)")}
+                  onMouseLeave={e => (e.currentTarget.style.transform = "scale(1)")}
+                />
+                <div style={{ position: "absolute", inset: 0, background: "linear-gradient(0deg, rgba(26,26,46,0.65) 0%, transparent 60%)" }} />
+                <div style={{ position: "absolute", top: 14, left: 14, padding: "4px 9px", background: "rgba(255,255,255,0.95)", color: NAVY, borderRadius: 100, fontSize: 10, fontWeight: 800, letterSpacing: "0.06em" }}>02</div>
+                <div style={{ position: "absolute", bottom: 16, left: 18, right: 18 }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: TEAL, letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 4 }}>Part Truckload</div>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: "#fff", letterSpacing: "-0.3px" }}>Share cost, not quality</div>
+                </div>
               </div>
-            </div>
+            </Link>
           </motion.div>
 
-          {/* Bottom right card */}
+          {/* Bottom right card — Live Tracking */}
           <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.25 }}>
-            <div style={{ background: "#F0FBF7", border: "1px solid rgba(50,179,146,0.2)", borderRadius: 16, height: 200, padding: "24px 22px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: TEAL, letterSpacing: "0.12em", textTransform: "uppercase" }}>Live Tracking</div>
+            <div style={{ background: "#F0FBF7", border: "1px solid rgba(50,179,146,0.2)", borderRadius: 16, height: 200, padding: "22px 22px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+              <div style={{ fontSize: 10, fontWeight: 700, color: TEAL, letterSpacing: "0.14em", textTransform: "uppercase" }}>Mission Control</div>
               <div>
-                <div style={{ fontSize: 28, fontWeight: 900, color: NAVY, letterSpacing: "-1px", lineHeight: 1 }}>GPS</div>
-                <div style={{ fontSize: 13, color: BODY, marginTop: 6 }}>Real-time location, ePOD, and milestone alerts for every shipment.</div>
+                <div style={{ fontSize: 34, fontWeight: 900, color: NAVY, letterSpacing: "-1.4px", lineHeight: 1 }}>Live<span style={{ color: TEAL }}>.</span></div>
+                <div style={{ fontSize: 13, color: BODY, marginTop: 8, lineHeight: 1.5 }}>Real-time GPS, ePOD, and milestone alerts for every shipment.</div>
               </div>
               <Link href="/track" style={{ textDecoration: "none" }}>
-                <span style={{ fontSize: 12.5, fontWeight: 600, color: TEAL, display: "flex", alignItems: "center", gap: 4 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 700, color: TEAL, display: "flex", alignItems: "center", gap: 5 }}>
                   Track a shipment <ArrowUpRight size={12} />
                 </span>
               </Link>
@@ -467,42 +493,150 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── DARK CTA ──────────────────────────────────────────────── */}
-      <section style={{ background: NAVY, padding: "72px 48px", position: "relative", zIndex: 10 }}>
-        <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 80, alignItems: "center" }}>
-          <motion.div initial={{ opacity: 0, x: -20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }}>
-            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: TEAL, marginBottom: 20 }}>Customer Story</div>
-            <blockquote style={{ fontSize: "clamp(18px,2vw,26px)", fontWeight: 600, lineHeight: 1.5, color: "rgba(255,255,255,0.9)", fontStyle: "italic", marginBottom: 24, letterSpacing: "-0.5px" }}>
-              "B&T Global cut our logistics cost by 28% in the first quarter. The live tracking gives us complete peace of mind."
-            </blockquote>
-            <div>
-              <div style={{ fontWeight: 600, fontSize: 14, color: "#fff" }}>Aditya Singhania</div>
-              <div style={{ fontSize: 13, color: "rgba(255,255,255,0.38)", marginTop: 3 }}>Head of Supply Chain, Mahindra Retail</div>
-            </div>
-          </motion.div>
-
-          <motion.div initial={{ opacity: 0, x: 20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} style={{ textAlign: "right" }}>
-            <h2 style={{ fontSize: "clamp(28px,3vw,44px)", fontWeight: 800, letterSpacing: "-1.5px", color: "#fff", marginBottom: 16, lineHeight: 1.1 }}>
-              Ready to move smarter?
-            </h2>
-            <p style={{ fontSize: 15, color: "rgba(255,255,255,0.45)", marginBottom: 32, lineHeight: 1.65 }}>
-              Join 10,000+ shippers and carriers already on the platform.
-            </p>
-            <div style={{ display: "flex", gap: 14, justifyContent: "flex-end", flexWrap: "wrap" }}>
-              <Link href="/quote" style={{ textDecoration: "none" }}>
-                <button style={{ padding: "13px 28px", background: "#fff", color: NAVY, border: "none", borderRadius: 100, fontWeight: 700, fontSize: 14, cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", gap: 7, boxShadow: "0 4px 20px rgba(0,0,0,0.25)", transition: "all 0.2s ease" }}>
-                  Post a Load <ArrowRight size={14} />
-                </button>
-              </Link>
-              <Link href="/contact" style={{ textDecoration: "none" }}>
-                <button style={{ padding: "13px 24px", background: "transparent", color: "rgba(255,255,255,0.55)", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 100, fontWeight: 500, fontSize: 14, cursor: "pointer", fontFamily: "inherit", transition: "all 0.2s ease" }}>
-                  Talk to Sales
-                </button>
-              </Link>
-            </div>
-          </motion.div>
-        </div>
-      </section>
+      {/* ── DARK CTA + ROTATING TESTIMONIAL ─────────────────────────── */}
+      <TestimonialCTA />
     </div>
+  );
+}
+
+/* ─── Rotating testimonial + CTA section ─────────────────────────── */
+const QUOTES = [
+  {
+    body: "Shree Krishna Logistics cut our freight cost by 28% in the first quarter. The live tracking gives us complete peace of mind.",
+    name: "Aditya Singhania",
+    role: "Head of Supply Chain, Consumer Durables",
+  },
+  {
+    body: "Their cold-chain team hit 100% temperature adherence on our vaccine corridor for eight straight months. That's simply unheard of in this market.",
+    name: "Dr. Meera Iyer",
+    role: "VP Distribution, Pharma Major",
+  },
+  {
+    body: "We moved from broker-led dispatch to SKL's platform in six weeks. Match times dropped from a day and a half to under four hours.",
+    name: "Rohit Bansal",
+    role: "COO, Auto Components",
+  },
+];
+
+function TestimonialCTA() {
+  const [idx, setIdx] = useState(0);
+  const total = QUOTES.length;
+
+  useEffect(() => {
+    const t = setInterval(() => setIdx(i => (i + 1) % total), 7000);
+    return () => clearInterval(t);
+  }, [total]);
+
+  const q = QUOTES[idx];
+
+  return (
+    <section style={{ background: NAVY, padding: "88px 48px", position: "relative", zIndex: 10, overflow: "hidden" }}>
+      {/* Ambient blobs */}
+      <div style={{ position: "absolute", top: "-20%", left: "-5%", width: 500, height: 500, background: "radial-gradient(circle, rgba(50,179,146,0.14) 0%, transparent 65%)", pointerEvents: "none" }} />
+      <div style={{ position: "absolute", bottom: "-30%", right: "-10%", width: 600, height: 600, background: "radial-gradient(circle, rgba(41,72,140,0.28) 0%, transparent 65%)", pointerEvents: "none" }} />
+
+      <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gridTemplateColumns: "1.15fr 1fr", gap: 80, alignItems: "center", position: "relative" }}>
+
+        {/* Left — quote carousel */}
+        <div>
+          <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 26 }}>
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: TEAL }}>Customer Stories</span>
+            <span style={{ fontSize: 11.5, color: "rgba(255,255,255,0.38)", fontWeight: 600, letterSpacing: "0.06em" }}>
+              {String(idx + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+            </span>
+          </div>
+
+          <AnimatePresence mode="wait">
+            <motion.blockquote
+              key={idx}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -14 }}
+              transition={{ duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
+              style={{ fontSize: "clamp(20px,2.1vw,28px)", fontWeight: 600, lineHeight: 1.45, color: "rgba(255,255,255,0.92)", marginBottom: 28, letterSpacing: "-0.5px", minHeight: 140 }}
+            >
+              &ldquo;{q.body}&rdquo;
+            </motion.blockquote>
+          </AnimatePresence>
+
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={"a" + idx}
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              transition={{ duration: 0.3, delay: 0.1 }}
+              style={{ marginBottom: 30 }}
+            >
+              <div style={{ fontWeight: 700, fontSize: 14.5, color: "#fff" }}>{q.name}</div>
+              <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", marginTop: 3 }}>{q.role}</div>
+            </motion.div>
+          </AnimatePresence>
+
+          {/* Controls */}
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <button
+              type="button"
+              onClick={() => setIdx(i => (i - 1 + total) % total)}
+              style={{ width: 38, height: 38, borderRadius: "50%", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.15)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "inherit", transition: "background 0.2s ease, border-color 0.2s ease" }}
+              onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.1)"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.28)"; }}
+              onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.05)"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.15)"; }}
+              aria-label="Previous quote"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setIdx(i => (i + 1) % total)}
+              style={{ width: 38, height: 38, borderRadius: "50%", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.15)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "inherit", transition: "background 0.2s ease, border-color 0.2s ease" }}
+              onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.1)"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.28)"; }}
+              onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.05)"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.15)"; }}
+              aria-label="Next quote"
+            >
+              <ChevronRight size={16} />
+            </button>
+
+            {/* Dots */}
+            <div style={{ display: "flex", gap: 6, marginLeft: 8 }}>
+              {QUOTES.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setIdx(i)}
+                  style={{ width: i === idx ? 22 : 6, height: 6, borderRadius: 3, background: i === idx ? TEAL : "rgba(255,255,255,0.22)", border: "none", cursor: "pointer", transition: "width 0.3s ease, background 0.3s ease", padding: 0 }}
+                  aria-label={`Go to quote ${i + 1}`}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Right — CTA */}
+        <motion.div initial={{ opacity: 0, x: 20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} style={{ textAlign: "right" }}>
+          <h2 style={{ fontSize: "clamp(30px,3.2vw,48px)", fontWeight: 900, letterSpacing: "-1.8px", color: "#fff", marginBottom: 18, lineHeight: 1.08 }}>
+            Ready to move<br /><span style={{ color: TEAL }}>smarter?</span>
+          </h2>
+          <p style={{ fontSize: 15, color: "rgba(255,255,255,0.5)", marginBottom: 34, lineHeight: 1.65, marginLeft: "auto", maxWidth: 380 }}>
+            Join 10,000+ shippers and carriers already moving loads on the SKL platform.
+          </p>
+          <div style={{ display: "flex", gap: 14, justifyContent: "flex-end", flexWrap: "wrap" }}>
+            <Link href="/quote" style={{ textDecoration: "none" }}>
+              <button style={{ padding: "14px 28px", background: TEAL, color: "#fff", border: "none", borderRadius: 100, fontWeight: 700, fontSize: 14.5, cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", gap: 8, boxShadow: "0 10px 30px rgba(50,179,146,0.4)", transition: "transform 0.2s ease, box-shadow 0.2s ease" }}
+                onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.boxShadow = "0 16px 40px rgba(50,179,146,0.55)"; }}
+                onMouseLeave={e => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "0 10px 30px rgba(50,179,146,0.4)"; }}
+              >
+                Post a Load <ArrowRight size={15} />
+              </button>
+            </Link>
+            <Link href="/contact" style={{ textDecoration: "none" }}>
+              <button style={{ padding: "14px 24px", background: "rgba(255,255,255,0.06)", color: "#fff", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 100, fontWeight: 600, fontSize: 14, cursor: "pointer", fontFamily: "inherit", transition: "background 0.2s ease" }}
+                onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.12)"; }}
+                onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.06)"; }}
+              >
+                Talk to Sales
+              </button>
+            </Link>
+          </div>
+        </motion.div>
+      </div>
+    </section>
   );
 }

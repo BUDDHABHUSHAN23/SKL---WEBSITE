@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl -s \"http://localhost:5173/src/pages/Services.tsx\")",
+      "Bash(ls -la attached_assets/ 2>&1 | tail -20; echo \"---SCRATCH---\"; ls \"C:\\\\Users\\\\CTPL\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\d--BUDDHABHUSHAN-Stunning-Build-Stunning-Build\\\\5ce894d1-9c6b-41ed-9b2d-0e140190cb38\\\\scratchpad\" 2>&1; echo \"---USER-INPUT-IMAGES---\"; find \"C:\\\\Users\\\\CTPL\\\\AppData\\\\Local\\\\Temp\\\\claude\" -name \"*.png\" -mmin -10 2>/dev/null | head -10)",
+      "Read(//c/Users/CTPL/AppData/Local/Temp/claude/**)",
+      "Bash(find \"C:\\\\Users\\\\CTPL\\\\AppData\\\\Local\\\\Temp\" -name \"*.png\" -mmin -30 2>/dev/null | head; echo \"---\"; find \"C:\\\\Users\\\\CTPL\\\\AppData\\\\Local\\\\Temp\\\\claude\" -type f -mmin -30 2>/dev/null | head -30)",
+      "Read(//c/Users/CTPL/AppData/Local/Temp/**)"
+    ]
+  }
+}

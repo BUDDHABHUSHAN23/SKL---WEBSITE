@@ -2,6 +2,7 @@ import { Link, useLocation } from "wouter";
 import { Menu, X, ArrowRight } from "lucide-react";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Logo } from "./Logo";
 
 const NAVY = "#1A1A2E";
 const TEAL = "#32B392";
@@ -39,13 +40,17 @@ export function Navbar() {
       }}>
         <div style={{ maxWidth: 1280, margin: "0 auto", padding: "0 48px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
 
-          {/* B&T Global Logo */}
-          <Link href="/" style={{ display: "flex", alignItems: "center", textDecoration: "none", flexShrink: 0 }}>
-            <img
-              src="/bt-logo.png"
-              alt="B&T Global Internationals"
-              style={{ height: 40, width: "auto", objectFit: "contain" }}
-            />
+          {/* SKL — Shree Krishna Logistics */}
+          <Link
+            href="/"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              textDecoration: "none",
+              flexShrink: 0,
+            }}
+          >
+            <Logo useImage height={42} />
           </Link>
 
           {/* Desktop nav */}
@@ -135,7 +140,7 @@ export function Navbar() {
 
       <style>{`
         @media (min-width: 769px) { .nav-mobile { display: none !important; } }
-        @media (max-width: 768px) { .nav-desktop { display: none !important; } .nav-mobile { display: flex !important; } }
+        @media (max-width: 768px) { .nav-desktop { display: none !important; } .nav-mobile { display: flex !important; } .brand-text { display: none !important; } }
       `}</style>
     </>
   );

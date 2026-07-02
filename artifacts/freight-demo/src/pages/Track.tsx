@@ -22,12 +22,12 @@ interface ShipmentRow {
 }
 
 const DEMO_DATA: ShipmentRow[] = [
-  { id: "BTG-2024-001", origin: "Mumbai, MH",    destination: "Delhi, NCR",    status: "In Transit", location: "Jaipur, Rajasthan",   driver: "Rajesh Kumar",  vehicle: "MH 04 AB 1234", vehicleType: "32ft Container", eta: "Oct 26, 2024", progress: 68, type: "FTL",        goods: "Electronics",     weight: "12 MT" },
-  { id: "BTG-2024-002", origin: "Delhi, NCR",    destination: "Pune, MH",      status: "Delivered",  location: "Pune, MH",             driver: "Suresh Patel",  vehicle: "DL 01 CD 5678", vehicleType: "24ft Trailer",   eta: "Oct 24, 2024", progress: 100, type: "PTL",       goods: "FMCG",            weight: "6 MT" },
-  { id: "BTG-2024-003", origin: "Chennai, TN",   destination: "Hyderabad, TS", status: "Picked Up",  location: "Chennai, TN",          driver: "Ramesh Nair",   vehicle: "TN 22 XY 9999", vehicleType: "14ft Reefer",    eta: "Oct 27, 2024", progress: 20, type: "Cold Chain", goods: "Dairy / Pharma",  weight: "4 MT" },
-  { id: "BTG-2024-004", origin: "Kolkata, WB",   destination: "Bengaluru, KA", status: "In Transit", location: "Vijayawada, AP",       driver: "Arjun Das",     vehicle: "WB 08 GH 3344", vehicleType: "32ft Container", eta: "Oct 28, 2024", progress: 55, type: "FTL",        goods: "Auto Parts",      weight: "15 MT" },
-  { id: "BTG-2024-005", origin: "Ahmedabad, GJ", destination: "Mumbai, MH",   status: "Booked",     location: "Ahmedabad, GJ",        driver: "Pending",       vehicle: "TBD",           vehicleType: "20ft Open",      eta: "Oct 26, 2024", progress: 5,  type: "Express",    goods: "Textiles",        weight: "3 MT" },
-  { id: "BTG-2024-006", origin: "Jaipur, RJ",    destination: "Nagpur, MH",   status: "In Transit", location: "Kota, Rajasthan",      driver: "Mukesh Singh",  vehicle: "RJ 14 MN 7788", vehicleType: "24ft Trailer",   eta: "Oct 27, 2024", progress: 38, type: "PTL",        goods: "Cement Bags",     weight: "9 MT" },
+  { id: "SKL-2024-001", origin: "Mumbai, MH",    destination: "Delhi, NCR",    status: "In Transit", location: "Jaipur, Rajasthan",   driver: "Rajesh Kumar",  vehicle: "MH 04 AB 1234", vehicleType: "32ft Container", eta: "Oct 26, 2024", progress: 68, type: "FTL",        goods: "Electronics",     weight: "12 MT" },
+  { id: "SKL-2024-002", origin: "Delhi, NCR",    destination: "Pune, MH",      status: "Delivered",  location: "Pune, MH",             driver: "Suresh Patel",  vehicle: "DL 01 CD 5678", vehicleType: "24ft Trailer",   eta: "Oct 24, 2024", progress: 100, type: "PTL",       goods: "FMCG",            weight: "6 MT" },
+  { id: "SKL-2024-003", origin: "Chennai, TN",   destination: "Hyderabad, TS", status: "Picked Up",  location: "Chennai, TN",          driver: "Ramesh Nair",   vehicle: "TN 22 XY 9999", vehicleType: "14ft Reefer",    eta: "Oct 27, 2024", progress: 20, type: "Cold Chain", goods: "Dairy / Pharma",  weight: "4 MT" },
+  { id: "SKL-2024-004", origin: "Kolkata, WB",   destination: "Bengaluru, KA", status: "In Transit", location: "Vijayawada, AP",       driver: "Arjun Das",     vehicle: "WB 08 GH 3344", vehicleType: "32ft Container", eta: "Oct 28, 2024", progress: 55, type: "FTL",        goods: "Auto Parts",      weight: "15 MT" },
+  { id: "SKL-2024-005", origin: "Ahmedabad, GJ", destination: "Mumbai, MH",   status: "Booked",     location: "Ahmedabad, GJ",        driver: "Pending",       vehicle: "TBD",           vehicleType: "20ft Open",      eta: "Oct 26, 2024", progress: 5,  type: "Express",    goods: "Textiles",        weight: "3 MT" },
+  { id: "SKL-2024-006", origin: "Jaipur, RJ",    destination: "Nagpur, MH",   status: "In Transit", location: "Kota, Rajasthan",      driver: "Mukesh Singh",  vehicle: "RJ 14 MN 7788", vehicleType: "24ft Trailer",   eta: "Oct 27, 2024", progress: 38, type: "PTL",        goods: "Cement Bags",     weight: "9 MT" },
 ];
 
 const STATUS_CFG: Record<string, { bg: string; text: string; dot: string; label: string }> = {
@@ -245,7 +245,7 @@ function ResultCard({ s, onReset }: { s: ShipmentRow; onReset: () => void }) {
       {/* Support footer */}
       <div style={{ padding: "16px 22px", background: "#fff", border: "1px solid rgba(0,0,0,0.06)", borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, boxShadow: "0 2px 8px rgba(0,0,0,0.03)" }}>
         <div style={{ fontSize: 13, color: BODY }}>
-          Need help? Contact your B&T Global coordinator or reach us at <strong style={{ color: NAVY }}>+91 1800-BT-GLOBAL</strong>
+          Need help? Contact your Shree Krishna Logistics coordinator or reach us at <strong style={{ color: NAVY }}>+91 1800-SKL-INDIA</strong>
         </div>
         <a href="/contact" style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 13, fontWeight: 600, color: TEAL, textDecoration: "none" }}>
           Contact Support <ArrowRight size={13} />
@@ -317,7 +317,7 @@ export default function Track() {
           Track Your Shipment
         </h1>
         <p style={{ fontSize: 16, color: BODY, lineHeight: 1.65, maxWidth: 440, margin: "0 auto" }}>
-          Enter the unique tracking ID shared by your B&T Global coordinator to see your shipment's live status.
+          Enter the unique tracking ID shared by your Shree Krishna Logistics coordinator to see your shipment's live status.
         </p>
       </motion.div>
 
@@ -338,7 +338,7 @@ export default function Track() {
                       type="text"
                       value={input}
                       onChange={e => { setInput(e.target.value); setNotFound(false); }}
-                      placeholder="e.g. BTG-2024-001"
+                      placeholder="e.g. SKL-2024-001"
                       autoFocus
                       style={{
                         width: "100%", paddingLeft: 46, padding: "14px 18px 14px 46px",
