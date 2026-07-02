@@ -47,3 +47,8 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Large video assets (kept locally in public/, not tracked)
+artifacts/freight-demo/public/*.mp4
+artifacts/freight-demo/public/*.mov
+artifacts/freight-demo/public/*.webm
