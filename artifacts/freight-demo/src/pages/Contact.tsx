@@ -1,6 +1,7 @@
 import { Mail, Phone, MapPin, Send, CheckCircle2, Clock, MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { usePageMeta } from "@/lib/usePageMeta";
 
 const C = { text: "#0A0B14", mid: "rgba(10,11,20,0.55)", low: "rgba(10,11,20,0.38)", lowest: "rgba(10,11,20,0.28)" };
 
@@ -25,8 +26,31 @@ function FieldLabel({ children }: { children: React.ReactNode }) {
   return <label style={{ display: "block", fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: C.low, marginBottom: 8 }}>{children}</label>;
 }
 
+const WA_PHONE = "919819121717";
+
 export default function Contact() {
+  usePageMeta(
+    "Contact",
+    "Get in touch with Shree Krishna Logistics — Navi Mumbai. Call +91 98191 21717 or email logistikssk@gmail.com to enquire about a load or work with us as a carrier.",
+  );
   const [submitted, setSubmitted] = useState(false);
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const msg = [
+      `Contact enquiry from the website`,
+      ``,
+      `Name: ${fd.get("name") || "-"}`,
+      `Email: ${fd.get("email") || "-"}`,
+      `Company: ${fd.get("company") || "-"}`,
+      `Topic: ${fd.get("subject") || "-"}`,
+      ``,
+      `${fd.get("message") || ""}`,
+    ].join("%0A");
+    window.open(`https://wa.me/${WA_PHONE}?text=${msg}`, "_blank", "noopener,noreferrer");
+    setSubmitted(true);
+  };
 
   return (
     <div style={{ maxWidth: 1280, margin: "0 auto", padding: "60px 40px 100px", width: "100%" }}>
@@ -37,11 +61,11 @@ export default function Contact() {
           Get in Touch
         </h1>
         <p style={{ fontSize: 17, color: C.mid, maxWidth: 480, margin: "0 auto" }}>
-          Questions about our platform, API integration, or enterprise pricing? We are ready to help.
+          Have a load to move, a question about a shipment, or want to work with us as a truck operator? Send us a message.
         </p>
       </motion.div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 28, alignItems: "start" }}>
+      <div className="contact-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 28, alignItems: "start" }}>
         {/* Form */}
         <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 }}>
           <div className="liquid-strong" style={{ padding: "40px 36px" }}>
@@ -54,39 +78,38 @@ export default function Contact() {
 
             <AnimatePresence mode="wait">
               {!submitted ? (
-                <motion.form key="form" initial={{ opacity: 1 }} exit={{ opacity: 0 }} onSubmit={e => { e.preventDefault(); setSubmitted(true); }} style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+                <motion.form key="form" initial={{ opacity: 1 }} exit={{ opacity: 0 }} onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 18 }}>
                   <div>
                     <FieldLabel>Full Name</FieldLabel>
-                    <input required type="text" placeholder="Your name" style={inputStyle} />
+                    <input required name="name" type="text" placeholder="Your name" style={inputStyle} />
                   </div>
                   <div>
                     <FieldLabel>Email Address</FieldLabel>
-                    <input required type="email" placeholder="you@company.com" style={inputStyle} />
+                    <input required name="email" type="email" placeholder="you@company.com" style={inputStyle} />
                   </div>
                   <div>
                     <FieldLabel>Company</FieldLabel>
-                    <input type="text" placeholder="Company name (optional)" style={inputStyle} />
+                    <input name="company" type="text" placeholder="Company name (optional)" style={inputStyle} />
                   </div>
                   <div>
                     <FieldLabel>Subject</FieldLabel>
                     <div style={{ position: "relative" }}>
-                      <select required style={{ ...inputStyle, appearance: "none", cursor: "pointer" }}>
+                      <select required name="subject" style={{ ...inputStyle, appearance: "none", cursor: "pointer" }}>
                         <option value="">Select a topic...</option>
-                        <option>Shipper Enquiry</option>
-                        <option>Carrier Onboarding</option>
-                        <option>Enterprise Pricing</option>
-                        <option>API / Integration</option>
-                        <option>Other</option>
+                        <option>Load enquiry (I have cargo to move)</option>
+                        <option>Truck operator (I have vehicles to run)</option>
+                        <option>Question about a shipment</option>
+                        <option>Something else</option>
                       </select>
                       <div style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", fontSize: 10, color: C.low, pointerEvents: "none" }}>▼</div>
                     </div>
                   </div>
                   <div>
                     <FieldLabel>Message</FieldLabel>
-                    <textarea required rows={4} placeholder="Tell us how we can help..." style={{ ...inputStyle, resize: "none", lineHeight: 1.6 }} />
+                    <textarea required name="message" rows={4} placeholder="Tell us how we can help..." style={{ ...inputStyle, resize: "none", lineHeight: 1.6 }} />
                   </div>
                   <button type="submit" className="btn-primary" style={{ width: "100%", justifyContent: "center", fontSize: 15, padding: "14px 24px", gap: 8 }}>
-                    <Send size={15} /> Send Message
+                    <Send size={15} /> Send on WhatsApp
                   </button>
                 </motion.form>
               ) : (
@@ -107,11 +130,10 @@ export default function Contact() {
         <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 }} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           {/* Offices */}
           <div className="liquid" style={{ padding: "32px 28px" }}>
-            <h2 style={{ fontSize: 18, fontWeight: 700, color: C.text, marginBottom: 24 }}>Our Offices</h2>
+            <h2 style={{ fontSize: 18, fontWeight: 700, color: C.text, marginBottom: 24 }}>Our Office</h2>
             <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
               {[
-                { icon: MapPin, color: "#6366F1", bg: "rgba(99,102,241,0.1)", border: "rgba(99,102,241,0.25)", city: "Mumbai HQ", addr: "Tower B, One BKC, Bandra Kurla Complex\nMumbai, Maharashtra 400051, India" },
-                { icon: MapPin, color: "#D97706", bg: "rgba(217,119,6,0.1)", border: "rgba(217,119,6,0.25)", city: "Bangalore Engineering", addr: "3rd Floor, Prestige Tech Park, Koramangala\nBengaluru, Karnataka 560034, India" },
+                { icon: MapPin, color: "#6366F1", bg: "rgba(99,102,241,0.1)", border: "rgba(99,102,241,0.25)", city: "Head Office", addr: "CBD Belapur\nNavi Mumbai, Maharashtra, India" },
               ].map(o => (
                 <div key={o.city} style={{ display: "flex", gap: 14 }}>
                   <div style={{ width: 38, height: 38, borderRadius: 11, background: o.bg, borderTop: `1px solid ${o.border}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, boxShadow: "inset 0 1px 0 rgba(255,255,255,0.8)" }}>
@@ -128,15 +150,20 @@ export default function Contact() {
             <div style={{ marginTop: 24, paddingTop: 20, borderTop: "1px solid rgba(0,0,0,0.06)", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
               <div>
                 <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: C.lowest, marginBottom: 7, display: "flex", alignItems: "center", gap: 5 }}>
-                  <Phone size={11} /> Sales
+                  <Phone size={11} /> Call us
                 </div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: C.text }}>+91 1800-FREIGHT</div>
+                <div style={{ fontSize: 14, fontWeight: 600, color: C.text, lineHeight: 1.5 }}>
+                  <a href="tel:+919819121717" style={{ color: "inherit", textDecoration: "none" }}>+91 98191 21717</a><br />
+                  <a href="tel:+919320121717" style={{ color: "inherit", textDecoration: "none" }}>+91 93201 21717</a>
+                </div>
               </div>
               <div>
                 <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: C.lowest, marginBottom: 7, display: "flex", alignItems: "center", gap: 5 }}>
-                  <Mail size={11} /> Support
+                  <Mail size={11} /> Email us
                 </div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: C.text }}>help@freightflow.in</div>
+                <div style={{ fontSize: 14, fontWeight: 600, color: C.text, wordBreak: "break-all" }}>
+                  <a href="mailto:logistikssk@gmail.com" style={{ color: "inherit", textDecoration: "none" }}>logistikssk@gmail.com</a>
+                </div>
               </div>
             </div>
           </div>
@@ -151,7 +178,7 @@ export default function Contact() {
             <div style={{ position: "absolute", left: "70%", top: "60%", width: 12, height: 12, borderRadius: "50%", background: "#D97706", border: "2.5px solid white", boxShadow: "0 0 12px rgba(217,119,6,0.8)", transform: "translate(-50%,-50%)" }} />
             <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
               <div style={{ padding: "8px 16px", background: "rgba(255,255,255,0.85)", backdropFilter: "blur(20px)", borderRadius: 100, fontSize: 12.5, fontWeight: 600, color: C.mid, boxShadow: "0 4px 16px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,1)", border: "1px solid rgba(0,0,0,0.06)" }}>
-                Coverage across 800+ cities
+                Deliveries across 40+ cities
               </div>
             </div>
           </div>
@@ -162,8 +189,8 @@ export default function Contact() {
               <Clock size={18} color="#16A34A" />
             </div>
             <div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: C.text }}>Fast Response Times</div>
-              <div style={{ fontSize: 13, color: C.mid }}>Sales: &lt;2 hours · Support: &lt;24 hours</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: C.text }}>We usually reply the same day</div>
+              <div style={{ fontSize: 13, color: C.mid }}>Mon &ndash; Sat &middot; 9 AM &ndash; 8 PM IST</div>
             </div>
           </div>
         </motion.div>

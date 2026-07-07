@@ -1,11 +1,22 @@
-import { useState, useCallback, useRef } from "react";
-import Papa from "papaparse";
+import { useState, useCallback, useRef, useMemo } from "react";
 import {
   Search, MapPin, Truck, CheckCircle2, Clock, Navigation,
-  FileSpreadsheet, Link2, RefreshCw, AlertCircle, Package,
-  Phone, ArrowRight, RotateCcw,
+  FileSpreadsheet, Link2, RefreshCw, AlertCircle, Upload,
+  Phone, ArrowRight, RotateCcw, Shield, ShieldCheck, Copy, Check, Lock,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import {
+  type Shipment, type ShipmentStatus,
+  parseFile, parseWorkbook, findByCode, lookupShipmentRemote,
+} from "@/lib/shipments";
+import { usePageMeta } from "@/lib/usePageMeta";
+import * as XLSX from "xlsx";
+
+// When VITE_TRACK_API_URL is set (see docs/google-apps-script/README.md),
+// the Track page runs in "live" mode: each lookup queries the deployed
+// Apps Script endpoint and returns only the matching shipment. When it is
+// not set, the page falls back to the offline demo / Excel-upload flow.
+const REMOTE_TRACK_URL = (import.meta.env.VITE_TRACK_API_URL as string | undefined) ?? "";
 
 const NAVY  = "#1A1A2E";
 const NAVY2 = "#29488C";
@@ -14,64 +25,91 @@ const BODY  = "#4A5568";
 const MUTED = "rgba(26,26,46,0.38)";
 const LOW   = "rgba(26,26,46,0.26)";
 
-// ── Demo shipment records (mirrors your Excel sheet columns) ─────
-interface ShipmentRow {
-  id: string; origin: string; destination: string; status: string;
-  location: string; driver: string; vehicle: string; vehicleType: string;
-  eta: string; progress: number; type: string; goods: string; weight: string;
-}
+const STORAGE_KEY = "skl-shipments-v1";
 
-const DEMO_DATA: ShipmentRow[] = [
-  { id: "SKL-2024-001", origin: "Mumbai, MH",    destination: "Delhi, NCR",    status: "In Transit", location: "Jaipur, Rajasthan",   driver: "Rajesh Kumar",  vehicle: "MH 04 AB 1234", vehicleType: "32ft Container", eta: "Oct 26, 2024", progress: 68, type: "FTL",        goods: "Electronics",     weight: "12 MT" },
-  { id: "SKL-2024-002", origin: "Delhi, NCR",    destination: "Pune, MH",      status: "Delivered",  location: "Pune, MH",             driver: "Suresh Patel",  vehicle: "DL 01 CD 5678", vehicleType: "24ft Trailer",   eta: "Oct 24, 2024", progress: 100, type: "PTL",       goods: "FMCG",            weight: "6 MT" },
-  { id: "SKL-2024-003", origin: "Chennai, TN",   destination: "Hyderabad, TS", status: "Picked Up",  location: "Chennai, TN",          driver: "Ramesh Nair",   vehicle: "TN 22 XY 9999", vehicleType: "14ft Reefer",    eta: "Oct 27, 2024", progress: 20, type: "Cold Chain", goods: "Dairy / Pharma",  weight: "4 MT" },
-  { id: "SKL-2024-004", origin: "Kolkata, WB",   destination: "Bengaluru, KA", status: "In Transit", location: "Vijayawada, AP",       driver: "Arjun Das",     vehicle: "WB 08 GH 3344", vehicleType: "32ft Container", eta: "Oct 28, 2024", progress: 55, type: "FTL",        goods: "Auto Parts",      weight: "15 MT" },
-  { id: "SKL-2024-005", origin: "Ahmedabad, GJ", destination: "Mumbai, MH",   status: "Booked",     location: "Ahmedabad, GJ",        driver: "Pending",       vehicle: "TBD",           vehicleType: "20ft Open",      eta: "Oct 26, 2024", progress: 5,  type: "Express",    goods: "Textiles",        weight: "3 MT" },
-  { id: "SKL-2024-006", origin: "Jaipur, RJ",    destination: "Nagpur, MH",   status: "In Transit", location: "Kota, Rajasthan",      driver: "Mukesh Singh",  vehicle: "RJ 14 MN 7788", vehicleType: "24ft Trailer",   eta: "Oct 27, 2024", progress: 38, type: "PTL",        goods: "Cement Bags",     weight: "9 MT" },
+// ─── ADMIN PASSPHRASE ────────────────────────────────────────
+// Set VITE_ADMIN_PASS at build time (see .env.example) to change
+// the coordinator passphrase. The fallback below is only used if
+// no env var is set — do NOT ship it as-is to production.
+// Note: this is a client-side site, so the passphrase is visible
+// in the compiled JS bundle. It gates the coordinator UI only,
+// not the shipment data itself.
+const ADMIN_PASS = (import.meta.env.VITE_ADMIN_PASS as string | undefined) || "skl-admin-2026";
+const UNLOCK_KEY = "skl-admin-unlocked-v1";
+
+/* ── Sample data (shape matches the real Excel) ──────────────── */
+const SAMPLE: Shipment[] = [
+  {
+    code: "SKL-DEMO01", lrNo: "5418", date: "10/04/2026",
+    from: "VASAI", to: "MANGALORE", vehicleNo: "KL05AX7286",
+    status: "Delivered", currentLocation: "MANGALORE", deliveredOn: "13/04",
+    sourceSheet: "APRIL 26 (demo)",
+    checkpoints: [
+      { day: 1, raw: "PUNE 11/04",   location: "PUNE",   date: "11/04", isUnload: false },
+      { day: 2, raw: "UDAPI 13/04",  location: "UDAPI",  date: "13/04", isUnload: false },
+      { day: 3, raw: "UNLOAD 13/04", location: "",       date: "13/04", isUnload: true  },
+    ],
+  },
+  {
+    code: "SKL-DEMO02", lrNo: "5443", date: "22/04/2026",
+    from: "VASAI", to: "PUNE", vehicleNo: "MH11PQ1152",
+    status: "In Transit", currentLocation: "PUNE", deliveredOn: null,
+    sourceSheet: "APRIL 26 (demo)",
+    checkpoints: [
+      { day: 1, raw: "PUNE 22/04", location: "PUNE", date: "22/04", isUnload: false },
+    ],
+  },
+  {
+    code: "SKL-DEMO03", lrNo: "5550", date: "05/06/2026",
+    from: "BHIWANDI", to: "VADODARA", vehicleNo: "MH48CB4311",
+    status: "Booked", currentLocation: "BHIWANDI", deliveredOn: null,
+    sourceSheet: "JUNE 26 (demo)",
+    checkpoints: [],
+  },
 ];
 
-const STATUS_CFG: Record<string, { bg: string; text: string; dot: string; label: string }> = {
-  "Booked":     { bg: "#EFF6FF", text: "#1D4ED8", dot: "#3B82F6", label: "Booked" },
-  "Picked Up":  { bg: "#FFF7ED", text: "#C2410C", dot: "#F97316", label: "Picked Up" },
-  "In Transit": { bg: "#F0FBF7", text: "#065F46", dot: TEAL,      label: "In Transit" },
-  "Delivered":  { bg: "#F0FFF4", text: "#166534", dot: "#16A34A", label: "Delivered" },
+const STATUS_CFG: Record<ShipmentStatus, { bg: string; text: string; dot: string }> = {
+  "Booked":     { bg: "#EFF6FF", text: "#1D4ED8", dot: "#3B82F6" },
+  "In Transit": { bg: "#F0FBF7", text: "#065F46", dot: TEAL      },
+  "Delivered":  { bg: "#F0FFF4", text: "#166534", dot: "#16A34A" },
 };
 
-const JOURNEY_STEPS = ["Booked", "Truck Assigned", "Picked Up", "In Transit", "Delivered"];
-
-function stepState(status: string, stepLabel: string) {
-  const order = JOURNEY_STEPS.indexOf(stepLabel);
-  const currentOrder = ["Booked", "Booked", "Picked Up", "In Transit", "Delivered"]
-    .indexOf(status === "Truck Assigned" ? "Booked" : status);
-  const cur = {
-    "Booked": 0, "Truck Assigned": 1, "Picked Up": 2, "In Transit": 3, "Delivered": 4,
-  }[status] ?? 0;
-  if (order < cur) return "done";
-  if (order === cur) return "active";
-  return "pending";
+/* ── LocalStorage persistence ────────────────────────────────── */
+function loadStored(): Shipment[] | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+  } catch { /* ignore malformed storage */ }
+  return null;
+}
+function saveStored(rows: Shipment[]) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(rows)); }
+  catch { /* quota exceeded — data too big to persist, that's ok */ }
+}
+function clearStored() {
+  try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
 }
 
-function parseRow(row: Record<string, string>, i: number): ShipmentRow {
-  return {
-    id:          row["ID"] || row["Tracking ID"] || `ROW-${i + 1}`,
-    origin:      row["Origin"] || "—",
-    destination: row["Destination"] || "—",
-    status:      row["Status"] || "Unknown",
-    location:    row["Current Location"] || row["Location"] || "—",
-    driver:      row["Driver"] || "—",
-    vehicle:     row["Vehicle"] || "—",
-    vehicleType: row["Vehicle Type"] || "—",
-    eta:         row["ETA"] || "—",
-    progress:    parseInt(row["Progress"] || "0", 10) || 0,
-    type:        row["Load Type"] || row["Type"] || "—",
-    goods:       row["Goods"] || row["Cargo"] || "—",
-    weight:      row["Weight"] || "—",
+/* ══════════════════════════════════════════════════════════════
+   RESULT CARD
+   ══════════════════════════════════════════════════════════════ */
+function ResultCard({ s, onReset }: { s: Shipment; onReset: () => void }) {
+  const cfg = STATUS_CFG[s.status];
+  const [copied, setCopied] = useState(false);
+
+  // Progress: booked=5%, per-checkpoint step, delivered=100%
+  const progress = s.status === "Delivered" ? 100
+                 : s.checkpoints.length === 0 ? 5
+                 : Math.min(90, 15 + s.checkpoints.length * 18);
+
+  const copyCode = () => {
+    navigator.clipboard?.writeText(s.code).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
   };
-}
-
-/* ─── RESULT CARD ────────────────────────────────────────────── */
-function ResultCard({ s, onReset }: { s: ShipmentRow; onReset: () => void }) {
-  const cfg = STATUS_CFG[s.status] ?? { bg: "#F4F6F8", text: BODY, dot: "#9CA3AF", label: s.status };
 
   return (
     <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.45, ease: [0.25, 0.46, 0.45, 0.94] }}>
@@ -79,165 +117,103 @@ function ResultCard({ s, onReset }: { s: ShipmentRow; onReset: () => void }) {
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>
         <div>
           <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.12em", color: MUTED, marginBottom: 5 }}>Tracking Result</div>
-          <div style={{ fontSize: 22, fontWeight: 800, color: NAVY, letterSpacing: "-0.5px" }}>{s.id}</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ fontSize: 22, fontWeight: 800, color: NAVY, letterSpacing: "-0.5px" }}>{s.code}</div>
+            <button onClick={copyCode} title="Copy code"
+              style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "3px 8px", background: copied ? "#F0FBF7" : "transparent", border: `1px solid ${copied ? "rgba(50,179,146,0.35)" : "rgba(0,0,0,0.09)"}`, borderRadius: 8, fontSize: 11, color: copied ? TEAL : MUTED, cursor: "pointer", fontFamily: "inherit" }}>
+              {copied ? <Check size={11} /> : <Copy size={11} />}
+              {copied ? "Copied" : "Copy"}
+            </button>
+          </div>
+          <div style={{ fontSize: 12, color: MUTED, marginTop: 2 }}>LR NO: <strong style={{ color: BODY }}>{s.lrNo}</strong></div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 14px", borderRadius: 100, background: cfg.bg, fontSize: 13, fontWeight: 700, color: cfg.text }}>
             <span style={{ width: 7, height: 7, borderRadius: "50%", background: cfg.dot, flexShrink: 0 }} />
-            {cfg.label}
+            {s.status}
           </span>
-          <button onClick={onReset} style={{ display: "flex", alignItems: "center", gap: 6, padding: "7px 14px", background: "transparent", border: "1px solid rgba(0,0,0,0.1)", borderRadius: 100, fontSize: 12.5, color: MUTED, cursor: "pointer", fontFamily: "inherit", transition: "all 0.2s ease" }}>
+          <button onClick={onReset} style={{ display: "flex", alignItems: "center", gap: 6, padding: "7px 14px", background: "transparent", border: "1px solid rgba(0,0,0,0.1)", borderRadius: 100, fontSize: 12.5, color: MUTED, cursor: "pointer", fontFamily: "inherit" }}>
             <RotateCcw size={12} /> Track another
           </button>
         </div>
       </div>
 
-      {/* Journey stepper */}
+      {/* Journey card */}
       <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,0.07)", borderRadius: 20, padding: "32px 36px", marginBottom: 20, boxShadow: "0 4px 24px rgba(0,0,0,0.05)" }}>
-        <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.12em", color: MUTED, marginBottom: 28 }}>Journey Progress</div>
-
-        {/* Steps */}
-        <div style={{ position: "relative", marginBottom: 36 }}>
-          {/* Track */}
-          <div style={{ position: "absolute", top: 18, left: "calc(10% + 18px)", right: "calc(10% + 18px)", height: 3, background: "rgba(0,0,0,0.07)", borderRadius: 2 }} />
-          <div style={{
-            position: "absolute", top: 18,
-            left: "calc(10% + 18px)",
-            width: `calc(${s.progress}% * 0.8)`,
-            height: 3, background: s.status === "Delivered" ? "#16A34A" : TEAL,
-            borderRadius: 2, transition: "width 0.9s ease",
-          }} />
-
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            {JOURNEY_STEPS.map((step, i) => {
-              const state = stepState(s.status, step);
-              return (
-                <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "20%", position: "relative", zIndex: 1 }}>
-                  <motion.div
-                    initial={{ scale: 0.8 }} animate={{ scale: state === "active" ? 1.12 : 1 }} transition={{ type: "spring", stiffness: 300 }}
-                    style={{
-                      width: 36, height: 36, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 10, flexShrink: 0,
-                      background: state === "active" ? TEAL : state === "done" ? "#F0FBF7" : "#F4F6F8",
-                      border: state === "active" ? `2px solid ${TEAL}` : state === "done" ? "1px solid rgba(50,179,146,0.4)" : "1px solid rgba(0,0,0,0.09)",
-                      boxShadow: state === "active" ? `0 0 16px rgba(50,179,146,0.4)` : "none",
-                    }}>
-                    {state === "active" ? <Truck size={15} color="white" /> :
-                     state === "done"   ? <CheckCircle2 size={15} color={TEAL} /> :
-                                          <Clock size={15} color="rgba(26,26,46,0.2)" />}
-                  </motion.div>
-                  <div style={{ fontSize: 11, fontWeight: 600, textAlign: "center", color: state === "active" ? NAVY : state === "done" ? BODY : MUTED, lineHeight: 1.3 }}>{step}</div>
-                </div>
-              );
-            })}
-          </div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.12em", color: MUTED }}>Journey Progress</div>
+          <div style={{ fontSize: 11, color: MUTED }}>Booked on <strong style={{ color: BODY }}>{s.date || "—"}</strong></div>
         </div>
 
+        {/* Progress bar */}
+        <div style={{ position: "relative", height: 4, background: "rgba(0,0,0,0.06)", borderRadius: 2, marginBottom: 28, overflow: "hidden" }}>
+          <motion.div initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ duration: 0.9, ease: "easeOut" }}
+            style={{ height: "100%", background: s.status === "Delivered" ? "#16A34A" : TEAL, borderRadius: 2 }} />
+        </div>
+
+        {/* Timeline of checkpoints */}
+        <Timeline s={s} />
+
         {/* Current location banner */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 18px", background: "#F0FBF7", border: "1px solid rgba(50,179,146,0.2)", borderRadius: 12 }}>
-          <div style={{ width: 8, height: 8, borderRadius: "50%", background: TEAL, flexShrink: 0 }} />
+        <div style={{ marginTop: 24, display: "flex", alignItems: "center", gap: 10, padding: "14px 18px", background: s.status === "Delivered" ? "#F0FFF4" : "#F0FBF7", border: `1px solid ${s.status === "Delivered" ? "rgba(22,163,74,0.2)" : "rgba(50,179,146,0.2)"}`, borderRadius: 12 }}>
+          <div style={{ width: 8, height: 8, borderRadius: "50%", background: s.status === "Delivered" ? "#16A34A" : TEAL, flexShrink: 0 }} />
           <span style={{ fontSize: 13.5, color: BODY }}>
-            <strong style={{ color: NAVY, fontWeight: 700 }}>Current location:</strong> {s.location}
+            <strong style={{ color: NAVY, fontWeight: 700 }}>
+              {s.status === "Delivered" ? "Delivered at:" : "Current location:"}
+            </strong> {s.currentLocation}
           </span>
-          <span style={{ marginLeft: "auto", fontSize: 12, color: MUTED }}>ETA: <strong style={{ color: NAVY }}>{s.eta}</strong></span>
+          {s.deliveredOn && (
+            <span style={{ marginLeft: "auto", fontSize: 12, color: MUTED }}>
+              Unloaded: <strong style={{ color: NAVY }}>{s.deliveredOn}</strong>
+            </span>
+          )}
         </div>
       </div>
 
       {/* Details grid */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 20 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 20 }} className="details-grid">
         {/* Route */}
         <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,0.07)", borderRadius: 20, padding: "28px 28px", boxShadow: "0 4px 24px rgba(0,0,0,0.04)" }}>
-          <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.12em", color: MUTED, marginBottom: 22 }}>Route Details</div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.12em", color: MUTED, marginBottom: 22 }}>Route</div>
+          <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", gap: 14, alignItems: "flex-start", paddingBottom: 20 }}>
               <div style={{ width: 38, height: 38, borderRadius: 11, background: "#EFF6FF", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                 <MapPin size={16} color={NAVY2} />
               </div>
               <div>
-                <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: MUTED, marginBottom: 4 }}>Origin</div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: NAVY }}>{s.origin}</div>
+                <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: MUTED, marginBottom: 4 }}>From</div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: NAVY }}>{s.from || "—"}</div>
               </div>
             </div>
-
-            {/* connector */}
             <div style={{ marginLeft: 19, width: 1, height: 24, background: "rgba(0,0,0,0.07)", marginBottom: 4 }} />
-
             <div style={{ display: "flex", gap: 14, alignItems: "flex-start", paddingTop: 4 }}>
               <div style={{ width: 38, height: 38, borderRadius: 11, background: "#FFF7ED", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                 <Navigation size={16} color="#D97706" />
               </div>
               <div>
-                <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: MUTED, marginBottom: 4 }}>Destination</div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: NAVY }}>{s.destination}</div>
+                <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: MUTED, marginBottom: 4 }}>To</div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: NAVY }}>{s.to || "—"}</div>
               </div>
-            </div>
-          </div>
-
-          <div style={{ marginTop: 22, paddingTop: 18, borderTop: "1px solid rgba(0,0,0,0.06)" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-              {[
-                { label: "Load Type", val: s.type },
-                { label: "Cargo",     val: s.goods },
-                { label: "Weight",    val: s.weight },
-                { label: "Vehicle",   val: s.vehicleType },
-              ].map(({ label, val }) => (
-                <div key={label}>
-                  <div style={{ fontSize: 9.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: LOW, marginBottom: 4 }}>{label}</div>
-                  <div style={{ fontSize: 13.5, fontWeight: 600, color: NAVY }}>{val}</div>
-                </div>
-              ))}
             </div>
           </div>
         </div>
 
-        {/* Map viz + Driver */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          {/* SVG Route map */}
-          <div style={{ flex: 1, background: "#fff", border: "1px solid rgba(0,0,0,0.07)", borderRadius: 20, overflow: "hidden", position: "relative", minHeight: 200, boxShadow: "0 4px 24px rgba(0,0,0,0.04)" }}>
-            <svg style={{ width: "100%", height: "100%", position: "absolute", inset: 0 }}>
-              <defs>
-                <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
-                  <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(0,0,0,0.05)" strokeWidth="1" />
-                </pattern>
-              </defs>
-              <rect width="100%" height="100%" fill="url(#grid)" />
-              {/* Route path */}
-              <path d="M 60 200 Q 160 150 240 100 T 420 40" fill="none" stroke="rgba(50,179,146,0.35)" strokeWidth="3" strokeDasharray="10 7" />
-              {/* Progress fill */}
-              <path d="M 60 200 Q 160 150 240 100 T 420 40" fill="none" stroke={TEAL} strokeWidth="3"
-                strokeDasharray="400" strokeDashoffset={400 - (s.progress / 100 * 400)} style={{ transition: "stroke-dashoffset 1s ease" }} />
-            </svg>
-            {/* Origin dot */}
-            <div style={{ position: "absolute", left: 60, top: 200, width: 14, height: 14, borderRadius: "50%", background: NAVY2, border: "2.5px solid #fff", boxShadow: "0 0 10px rgba(41,72,140,0.4)", transform: "translate(-50%,-50%)" }} />
-            {/* Destination dot */}
-            <div style={{ position: "absolute", left: 420, top: 40, width: 14, height: 14, borderRadius: "50%", background: "#D97706", border: "2.5px solid #fff", boxShadow: "0 0 10px rgba(217,119,6,0.4)", transform: "translate(-50%,-50%)" }} />
-            {/* Truck badge at progress position */}
-            <div style={{ position: "absolute", left: `${20 + s.progress * 0.62}%`, top: `${72 - s.progress * 0.38}%`, transform: "translate(-50%,-50%)", background: "rgba(255,255,255,0.96)", borderRadius: 100, padding: "5px 11px", fontSize: 11, fontWeight: 700, color: TEAL, display: "flex", alignItems: "center", gap: 5, boxShadow: "0 4px 14px rgba(0,0,0,0.1)", border: "1px solid rgba(50,179,146,0.25)" }}>
-              <span style={{ width: 5, height: 5, borderRadius: "50%", background: TEAL }} />
-              {s.status}
+        {/* Vehicle */}
+        <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,0.07)", borderRadius: 20, padding: "28px 28px", boxShadow: "0 4px 24px rgba(0,0,0,0.04)" }}>
+          <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.12em", color: MUTED, marginBottom: 22 }}>Vehicle</div>
+          <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+            <div style={{ width: 46, height: 46, borderRadius: 12, background: "#F0F4FA", border: "1px solid rgba(41,72,140,0.15)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <Truck size={20} color={NAVY2} />
             </div>
-            {/* Labels */}
-            <div style={{ position: "absolute", bottom: 14, left: 14, fontSize: 10.5, fontWeight: 600, color: MUTED }}>{s.origin.split(",")[0]}</div>
-            <div style={{ position: "absolute", top: 14, right: 14, fontSize: 10.5, fontWeight: 600, color: MUTED }}>{s.destination.split(",")[0]}</div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: MUTED, marginBottom: 3 }}>Vehicle No</div>
+              <div style={{ fontSize: 17, fontWeight: 800, color: NAVY, letterSpacing: "0.05em", fontFamily: "ui-monospace,SFMono-Regular,Menlo,monospace" }}>
+                {s.vehicleNo || "TBD"}
+              </div>
+            </div>
           </div>
-
-          {/* Driver */}
-          <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,0.07)", borderRadius: 16, padding: "18px 20px", display: "flex", justifyContent: "space-between", alignItems: "center", boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <div style={{ width: 42, height: 42, borderRadius: "50%", background: "#F0F4FA", border: "1px solid rgba(41,72,140,0.15)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 14, color: NAVY2 }}>
-                {s.driver === "Pending" ? "?" : s.driver.split(" ").map(w => w[0]).join("").slice(0, 2)}
-              </div>
-              <div>
-                <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: MUTED, marginBottom: 3 }}>Driver & Vehicle</div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: NAVY }}>{s.driver}</div>
-                <div style={{ fontSize: 12, color: MUTED, marginTop: 1 }}>{s.vehicle} · {s.vehicleType}</div>
-              </div>
-            </div>
-            {s.driver !== "Pending" && (
-              <a href="tel:+911800000000" style={{ width: 38, height: 38, borderRadius: "50%", background: "#F0FBF7", border: "1px solid rgba(50,179,146,0.3)", display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", flexShrink: 0 }}>
-                <Phone size={15} color={TEAL} />
-              </a>
-            )}
+          <div style={{ marginTop: 20, paddingTop: 18, borderTop: "1px solid rgba(0,0,0,0.06)", fontSize: 12.5, color: BODY, lineHeight: 1.6 }}>
+            Data source: <strong style={{ color: NAVY }}>{s.sourceSheet}</strong>
           </div>
         </div>
       </div>
@@ -245,7 +221,7 @@ function ResultCard({ s, onReset }: { s: ShipmentRow; onReset: () => void }) {
       {/* Support footer */}
       <div style={{ padding: "16px 22px", background: "#fff", border: "1px solid rgba(0,0,0,0.06)", borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, boxShadow: "0 2px 8px rgba(0,0,0,0.03)" }}>
         <div style={{ fontSize: 13, color: BODY }}>
-          Need help? Contact your Shree Krishna Logistics coordinator or reach us at <strong style={{ color: NAVY }}>+91 1800-SKL-INDIA</strong>
+          Need help? Contact your Shree Krishna Logistics coordinator or reach us at <strong style={{ color: NAVY }}>+91 98191 21717</strong>
         </div>
         <a href="/contact" style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 13, fontWeight: 600, color: TEAL, textDecoration: "none" }}>
           Contact Support <ArrowRight size={13} />
@@ -255,30 +231,138 @@ function ResultCard({ s, onReset }: { s: ShipmentRow; onReset: () => void }) {
   );
 }
 
-/* ─── MAIN PAGE ──────────────────────────────────────────────── */
+/* ── Timeline: origin + each checkpoint + destination ────────── */
+function Timeline({ s }: { s: Shipment }) {
+  const items = useMemo(() => {
+    const list: Array<{ label: string; sub: string; state: "done" | "active" | "pending" }> = [];
+    list.push({ label: s.from || "Origin", sub: "Picked up", state: s.checkpoints.length > 0 || s.status !== "Booked" ? "done" : "active" });
+    for (const cp of s.checkpoints) {
+      if (cp.isUnload) {
+        list.push({ label: "Unloaded", sub: cp.date || "", state: "done" });
+      } else {
+        list.push({ label: cp.location || `Day ${cp.day}`, sub: cp.date || "", state: "done" });
+      }
+    }
+    // final destination step, if not already unloaded
+    if (s.status !== "Delivered") {
+      list.push({ label: s.to || "Destination", sub: "In transit", state: s.checkpoints.length === 0 ? "pending" : "active" });
+    }
+    return list;
+  }, [s]);
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
+      {items.map((it, i) => {
+        const isLast = i === items.length - 1;
+        const iconBg = it.state === "active" ? TEAL : it.state === "done" ? "#F0FBF7" : "#F4F6F8";
+        const iconBorder = it.state === "active" ? TEAL : it.state === "done" ? "rgba(50,179,146,0.4)" : "rgba(0,0,0,0.09)";
+        return (
+          <div key={i} style={{ display: "flex", gap: 14, position: "relative" }}>
+            {/* Icon column with connector line */}
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flexShrink: 0 }}>
+              <div style={{ width: 32, height: 32, borderRadius: "50%", background: iconBg, border: `1.5px solid ${iconBorder}`, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: it.state === "active" ? `0 0 12px rgba(50,179,146,0.35)` : "none" }}>
+                {it.state === "active" ? <Truck size={14} color="white" /> :
+                 it.state === "done"   ? <CheckCircle2 size={14} color={TEAL} /> :
+                                          <Clock size={14} color="rgba(26,26,46,0.3)" />}
+              </div>
+              {!isLast && <div style={{ width: 1.5, flex: 1, minHeight: 24, background: it.state === "done" ? "rgba(50,179,146,0.35)" : "rgba(0,0,0,0.08)", marginTop: 4, marginBottom: 4 }} />}
+            </div>
+            {/* Text */}
+            <div style={{ paddingBottom: isLast ? 0 : 20, paddingTop: 4, flex: 1 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: it.state === "pending" ? MUTED : NAVY }}>{it.label}</div>
+              {it.sub && <div style={{ fontSize: 12, color: MUTED, marginTop: 2 }}>{it.sub}</div>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   MAIN PAGE
+   ══════════════════════════════════════════════════════════════ */
 export default function Track() {
+  usePageMeta(
+    "Track a Shipment",
+    "Enter the delivery code from your Shree Krishna Logistics coordinator to see the live status of your shipment.",
+  );
   const [input, setInput]       = useState("");
-  const [result, setResult]     = useState<ShipmentRow | null>(null);
+  const [result, setResult]     = useState<Shipment | null>(null);
   const [notFound, setNotFound] = useState(false);
-  const [data, setData]         = useState<ShipmentRow[]>(DEMO_DATA);
+  const [data, setData]         = useState<Shipment[]>(() => loadStored() ?? SAMPLE);
+  const [isLive, setIsLive]     = useState(() => !!REMOTE_TRACK_URL || loadStored() !== null);
   const [sheetUrl, setSheetUrl] = useState("");
   const [showAdmin, setShowAdmin] = useState(false);
   const [loading, setLoading]   = useState(false);
   const [error, setError]       = useState("");
+  const [unlocked, setUnlocked] = useState<boolean>(() => {
+    try { return localStorage.getItem(UNLOCK_KEY) === "1"; } catch { return false; }
+  });
+  const [passInput, setPassInput] = useState("");
+  const [passError, setPassError] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileRef  = useRef<HTMLInputElement>(null);
 
-  const handleTrack = (e: React.FormEvent) => {
+  const tryUnlock = (e: React.FormEvent) => {
     e.preventDefault();
-    const q = input.trim().toUpperCase();
-    if (!q) return;
-    const found = data.find(s => s.id.toUpperCase() === q);
+    if (passInput === ADMIN_PASS) {
+      setUnlocked(true);
+      setPassError(false);
+      setPassInput("");
+      try { localStorage.setItem(UNLOCK_KEY, "1"); } catch { /* ignore */ }
+    } else {
+      setPassError(true);
+    }
+  };
+
+  const lockAdmin = () => {
+    setUnlocked(false);
+    setShowAdmin(false);
+    try { localStorage.removeItem(UNLOCK_KEY); } catch { /* ignore */ }
+  };
+
+  const handleTrack = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    if (REMOTE_TRACK_URL) {
+      setLoading(true);
+      try {
+        const found = await lookupShipmentRemote(REMOTE_TRACK_URL, input);
+        if (found) { setResult(found); setNotFound(false); }
+        else       { setResult(null); setNotFound(true); }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Lookup failed.");
+        setResult(null); setNotFound(false);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+    const found = findByCode(data, input);
     if (found) { setResult(found); setNotFound(false); }
-    else        { setResult(null); setNotFound(true); }
+    else       { setResult(null); setNotFound(true); }
   };
 
   const handleReset = () => {
     setResult(null); setNotFound(false); setInput("");
     setTimeout(() => inputRef.current?.focus(), 80);
+  };
+
+  const applyData = (rows: Shipment[]) => {
+    if (rows.length === 0) throw new Error("No shipments found in this file.");
+    setData(rows);
+    setIsLive(true);
+    saveStored(rows);
+    setShowAdmin(false);
+    setResult(null); setNotFound(false);
+  };
+
+  const handleFile = async (file: File) => {
+    setLoading(true); setError("");
+    try { applyData(await parseFile(file)); }
+    catch (e) { setError(e instanceof Error ? e.message : "Could not read file."); }
+    finally { setLoading(false); }
   };
 
   const fetchSheet = useCallback(async (url: string) => {
@@ -293,17 +377,32 @@ export default function Track() {
       const res = await fetch(csvUrl);
       if (!res.ok) throw new Error("Could not fetch — make sure the sheet is published to the web.");
       const text = await res.text();
-      const parsed = Papa.parse<Record<string, string>>(text, { header: true, skipEmptyLines: true });
-      if (!parsed.data.length) throw new Error("Sheet appears empty or uses an unrecognised format.");
-      setData(parsed.data.map(parseRow));
-      setShowAdmin(false);
-      setResult(null); setNotFound(false);
-    } catch (e: unknown) {
+      // Treat CSV as a one-sheet workbook so parseWorkbook can handle it uniformly
+      const wb = XLSX.read(text, { type: "string" });
+      // Rename the auto-generated sheet so it shows nicely in the UI
+      const first = wb.SheetNames[0];
+      if (first) {
+        wb.Sheets["Google Sheet"] = wb.Sheets[first];
+        delete wb.Sheets[first];
+        wb.SheetNames[0] = "Google Sheet";
+      }
+      applyData(parseWorkbook(wb));
+    } catch (e) {
       setError(e instanceof Error ? e.message : "Unknown error.");
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const resetToDemo = () => {
+    const ok = window.confirm(
+      "Reset to demo data?\n\nThis will remove all live shipments loaded on this device. " +
+      "The original Excel/Google Sheet is untouched — you can re-upload it any time.",
+    );
+    if (!ok) return;
+    setData(SAMPLE); setIsLive(false); clearStored();
+    setShowAdmin(false); setResult(null); setNotFound(false);
+  };
 
   return (
     <div style={{ maxWidth: 860, margin: "0 auto", padding: "64px 40px 100px", width: "100%" }}>
@@ -311,26 +410,25 @@ export default function Track() {
       {/* Page header */}
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} style={{ textAlign: "center", marginBottom: 48 }}>
         <span className="chip" style={{ marginBottom: 16, display: "inline-flex" }}>
-          <span className="pulse-dot" /> LIVE TRACKING
+          <span className="pulse-dot" /> {isLive ? "LIVE TRACKING" : "DEMO MODE"}
         </span>
         <h1 style={{ fontSize: "clamp(32px,5vw,60px)", fontWeight: 900, letterSpacing: "-2.5px", color: NAVY, marginTop: 14, marginBottom: 14, lineHeight: 1.05 }}>
           Track Your Shipment
         </h1>
-        <p style={{ fontSize: 16, color: BODY, lineHeight: 1.65, maxWidth: 440, margin: "0 auto" }}>
-          Enter the unique tracking ID shared by your Shree Krishna Logistics coordinator to see your shipment's live status.
+        <p style={{ fontSize: 16, color: BODY, lineHeight: 1.65, maxWidth: 480, margin: "0 auto" }}>
+          Enter the delivery code shared by your Shree Krishna Logistics coordinator to see your shipment's live status.
         </p>
       </motion.div>
 
-      {/* Search card */}
       <AnimatePresence mode="wait">
         {!result && (
           <motion.div key="search" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}>
             <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,0.08)", borderRadius: 20, padding: "36px 36px 32px", boxShadow: "0 8px 40px rgba(0,0,0,0.07)", marginBottom: 16 }}>
               <form onSubmit={handleTrack}>
                 <label style={{ display: "block", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.12em", color: MUTED, marginBottom: 10 }}>
-                  Your Tracking ID
+                  Your Delivery Code
                 </label>
-                <div style={{ display: "flex", gap: 10 }}>
+                <div style={{ display: "flex", gap: 10 }} className="track-input-row">
                   <div style={{ position: "relative", flex: 1 }}>
                     <Search size={16} style={{ position: "absolute", left: 16, top: "50%", transform: "translateY(-50%)", color: MUTED, pointerEvents: "none" }} />
                     <input
@@ -338,14 +436,14 @@ export default function Track() {
                       type="text"
                       value={input}
                       onChange={e => { setInput(e.target.value); setNotFound(false); }}
-                      placeholder="e.g. SKL-2024-001"
+                      placeholder="e.g. SKL-3YMN6G"
                       autoFocus
                       style={{
-                        width: "100%", paddingLeft: 46, padding: "14px 18px 14px 46px",
+                        width: "100%", padding: "14px 18px 14px 46px",
                         background: "#F7F8FA", border: `1.5px solid ${notFound ? "rgba(220,38,38,0.4)" : "rgba(0,0,0,0.09)"}`,
                         borderRadius: 12, fontSize: 16, fontWeight: 600, color: NAVY,
-                        fontFamily: "inherit", outline: "none", letterSpacing: "0.02em",
-                        transition: "border 0.2s, box-shadow 0.2s",
+                        fontFamily: "inherit", outline: "none", letterSpacing: "0.08em",
+                        textTransform: "uppercase",
                       }}
                       onFocus={e => { e.target.style.borderColor = TEAL; e.target.style.background = "#fff"; e.target.style.boxShadow = `0 0 0 3px rgba(50,179,146,0.1)`; }}
                       onBlur={e => { e.target.style.borderColor = notFound ? "rgba(220,38,38,0.4)" : "rgba(0,0,0,0.09)"; e.target.style.background = "#F7F8FA"; e.target.style.boxShadow = "none"; }}
@@ -356,30 +454,43 @@ export default function Track() {
                   </button>
                 </div>
 
-                {/* Not found error */}
                 <AnimatePresence>
                   {notFound && (
                     <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 7, padding: "10px 14px", background: "#FFF2F2", border: "1px solid rgba(220,38,38,0.2)", borderRadius: 10 }}>
                       <AlertCircle size={14} color="#DC2626" />
                       <span style={{ fontSize: 13, color: "#DC2626" }}>
-                        Tracking ID <strong>"{input}"</strong> not found. Please check the ID and try again.
+                        Code <strong>"{input}"</strong> not found. Check with your coordinator that the code is correct.
                       </span>
+                    </motion.div>
+                  )}
+                  {error && !notFound && (
+                    <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 7, padding: "10px 14px", background: "#FFF2F2", border: "1px solid rgba(220,38,38,0.2)", borderRadius: 10 }}>
+                      <AlertCircle size={14} color="#DC2626" />
+                      <span style={{ fontSize: 13, color: "#DC2626" }}>{error}</span>
                     </motion.div>
                   )}
                 </AnimatePresence>
               </form>
 
-              {/* Sample IDs — for demo only */}
-              <div style={{ marginTop: 22, paddingTop: 18, borderTop: "1px solid rgba(0,0,0,0.06)", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                <span style={{ fontSize: 11.5, color: MUTED }}>Demo IDs:</span>
-                {DEMO_DATA.slice(0, 4).map(s => (
-                  <button key={s.id} onClick={() => { setInput(s.id); setNotFound(false); }}
-                    style={{ padding: "4px 12px", borderRadius: 100, fontSize: 11.5, fontWeight: 600, background: "#F0F4FA", color: NAVY2, border: "1px solid rgba(41,72,140,0.15)", cursor: "pointer", fontFamily: "inherit", transition: "all 0.15s ease" }}
-                    onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = "#E3EBF8"; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "#F0F4FA"; }}>
-                    {s.id}
-                  </button>
-                ))}
+              {/* Sample codes — for demo only */}
+              {!isLive && (
+                <div style={{ marginTop: 22, paddingTop: 18, borderTop: "1px solid rgba(0,0,0,0.06)", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                  <span style={{ fontSize: 11.5, color: MUTED }}>Try a demo code:</span>
+                  {SAMPLE.map(s => (
+                    <button key={s.code} onClick={() => { setInput(s.code); setNotFound(false); }}
+                      style={{ padding: "4px 12px", borderRadius: 100, fontSize: 11.5, fontWeight: 600, background: "#F0F4FA", color: NAVY2, border: "1px solid rgba(41,72,140,0.15)", cursor: "pointer", fontFamily: "inherit" }}>
+                      {s.code}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Privacy note */}
+              <div style={{ marginTop: 18, display: "flex", alignItems: "flex-start", gap: 8, padding: "10px 12px", background: "#F7F8FA", borderRadius: 8 }}>
+                <Shield size={13} color={NAVY2} style={{ flexShrink: 0, marginTop: 2 }} />
+                <div style={{ fontSize: 11.5, color: BODY, lineHeight: 1.5 }}>
+                  Each shipment has a unique delivery code. Only the sender and receiver who received the code can view this shipment — no one else.
+                </div>
               </div>
             </div>
           </motion.div>
@@ -393,54 +504,182 @@ export default function Track() {
         )}
       </AnimatePresence>
 
-      {/* Admin / sheet connect — discreet, at the bottom */}
+      {/* Admin toggle — neutral copy so visitors don't see it as an upload button */}
       <div style={{ marginTop: 40, textAlign: "center" }}>
         <button
           onClick={() => setShowAdmin(!showAdmin)}
-          style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 16px", background: "transparent", border: "1px solid rgba(0,0,0,0.09)", borderRadius: 100, fontSize: 12, color: LOW, cursor: "pointer", fontFamily: "inherit", transition: "all 0.2s ease" }}
-          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = "rgba(0,0,0,0.18)"; (e.currentTarget as HTMLElement).style.color = BODY; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = "rgba(0,0,0,0.09)"; (e.currentTarget as HTMLElement).style.color = LOW; }}>
-          <FileSpreadsheet size={12} />
-          {data === DEMO_DATA ? "Connect live sheet (admin)" : "Sheet connected · reconfigure"}
+          style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 16px", background: "transparent", border: "1px solid rgba(0,0,0,0.09)", borderRadius: 100, fontSize: 12, color: LOW, cursor: "pointer", fontFamily: "inherit" }}>
+          <Lock size={11} />
+          Coordinator area
         </button>
       </div>
 
       <AnimatePresence>
-        {showAdmin && (
+        {showAdmin && !unlocked && (
           <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }} style={{ marginTop: 16 }}>
-            <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,0.08)", borderRadius: 16, padding: "24px 24px 20px", boxShadow: "0 4px 24px rgba(0,0,0,0.06)" }}>
-              <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 16 }}>
-                <Link2 size={15} color={TEAL} style={{ flexShrink: 0, marginTop: 2 }} />
+            <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,0.08)", borderRadius: 16, padding: "28px", boxShadow: "0 4px 24px rgba(0,0,0,0.06)", maxWidth: 440, margin: "0 auto" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
+                <div style={{ width: 36, height: 36, borderRadius: 10, background: "#F7F8FA", border: "1px solid rgba(0,0,0,0.08)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Lock size={15} color={NAVY2} />
+                </div>
                 <div>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: NAVY, marginBottom: 4 }}>Connect Your Google Sheet</div>
-                  <p style={{ fontSize: 12.5, color: BODY, lineHeight: 1.6 }}>
-                    Publish your sheet as CSV (<strong>File → Share → Publish to web → CSV</strong>) and paste the URL below.<br />
-                    Required columns: <code style={{ background: "#F0F4F8", padding: "1px 5px", borderRadius: 3, fontSize: 11 }}>ID, Origin, Destination, Status, Current Location, Driver, Vehicle, ETA, Progress, Load Type</code>
-                  </p>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: NAVY }}>Coordinator sign-in</div>
+                  <div style={{ fontSize: 11.5, color: MUTED, marginTop: 1 }}>Enter your passphrase to manage tracking data</div>
                 </div>
               </div>
-              <div style={{ display: "flex", gap: 10 }}>
-                <div style={{ position: "relative", flex: 1 }}>
-                  <Link2 size={12} style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", color: MUTED, pointerEvents: "none" }} />
-                  <input type="url" value={sheetUrl} onChange={e => setSheetUrl(e.target.value)}
-                    placeholder="https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/..."
-                    style={{ width: "100%", paddingLeft: 34, padding: "10px 14px 10px 34px", background: "#F7F8FA", border: "1px solid rgba(0,0,0,0.09)", borderRadius: 9, fontSize: 13, color: NAVY, fontFamily: "inherit", outline: "none" }}
-                    onFocus={e => { e.target.style.borderColor = TEAL; e.target.style.boxShadow = `0 0 0 3px rgba(50,179,146,0.1)`; }}
-                    onBlur={e => { e.target.style.borderColor = "rgba(0,0,0,0.09)"; e.target.style.boxShadow = "none"; }} />
-                </div>
-                <button onClick={() => fetchSheet(sheetUrl)} disabled={!sheetUrl || loading} className="btn-primary" style={{ padding: "10px 20px", fontSize: 13, opacity: !sheetUrl || loading ? 0.55 : 1 }}>
-                  {loading ? <><RefreshCw size={13} style={{ animation: "spin 1s linear infinite" }} /> Loading…</> : "Connect"}
+              <form onSubmit={tryUnlock}>
+                <input
+                  type="password"
+                  value={passInput}
+                  onChange={e => { setPassInput(e.target.value); setPassError(false); }}
+                  placeholder="Passphrase"
+                  autoFocus
+                  style={{
+                    width: "100%", padding: "12px 14px",
+                    background: "#F7F8FA",
+                    border: `1.5px solid ${passError ? "rgba(220,38,38,0.4)" : "rgba(0,0,0,0.09)"}`,
+                    borderRadius: 10, fontSize: 14, color: NAVY, fontFamily: "inherit", outline: "none",
+                  }}
+                />
+                {passError && (
+                  <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#DC2626" }}>
+                    <AlertCircle size={12} /> Incorrect passphrase.
+                  </div>
+                )}
+                <button type="submit" className="btn-primary" style={{ marginTop: 14, width: "100%", justifyContent: "center", padding: "12px 20px", fontSize: 14 }}>
+                  Unlock <ArrowRight size={14} />
                 </button>
-                <button onClick={() => { setData(DEMO_DATA); setShowAdmin(false); setResult(null); setNotFound(false); }} className="btn-glass" style={{ padding: "10px 16px", fontSize: 13 }}>
-                  Reset to Demo
+              </form>
+              <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid rgba(0,0,0,0.06)", fontSize: 11, color: MUTED, lineHeight: 1.55 }}>
+                This area is only for the Shree Krishna Logistics coordinator who manages the shipment sheet.
+                If you're a customer looking for your shipment status, use the delivery code you received.
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {showAdmin && unlocked && (
+          <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }} style={{ marginTop: 16 }}>
+            <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,0.08)", borderRadius: 16, padding: "24px", boxShadow: "0 4px 24px rgba(0,0,0,0.06)" }}>
+              {/* Unlocked header with sign-out */}
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20, paddingBottom: 16, borderBottom: "1px solid rgba(0,0,0,0.06)" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: TEAL }} />
+                  <span style={{ fontSize: 12.5, fontWeight: 700, color: NAVY }}>Coordinator signed in</span>
+                  {isLive && <span style={{ fontSize: 11.5, color: MUTED }}>· {data.length} shipments loaded</span>}
+                </div>
+                <button onClick={lockAdmin}
+                  style={{ padding: "5px 12px", background: "transparent", border: "1px solid rgba(0,0,0,0.1)", borderRadius: 8, fontSize: 11.5, color: MUTED, cursor: "pointer", fontFamily: "inherit" }}>
+                  Sign out
                 </button>
               </div>
+              {REMOTE_TRACK_URL ? (
+                /* Live mode — backend is the Google Sheet + Apps Script. Excel upload is redundant. */
+                <div>
+                  <div style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "14px 16px", background: "#F0FBF7", border: "1px solid rgba(50,179,146,0.25)", borderRadius: 12, marginBottom: 16 }}>
+                    <ShieldCheck size={16} color={TEAL} style={{ flexShrink: 0, marginTop: 2 }} />
+                    <div>
+                      <div style={{ fontSize: 13.5, fontWeight: 700, color: NAVY, marginBottom: 4 }}>
+                        Live mode — connected to the Google Sheet
+                      </div>
+                      <p style={{ fontSize: 12.5, color: BODY, lineHeight: 1.6 }}>
+                        Every code entered by a customer is looked up in your <strong>DAILY TRACKING</strong> Google Sheet in real time.
+                        No upload needed here. Update the sheet and changes appear within ~60 seconds.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "grid", gap: 10, fontSize: 12.5, color: BODY, lineHeight: 1.7 }}>
+                    <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+                      <span style={{ color: TEAL, fontWeight: 800 }}>1.</span>
+                      Open the sheet — codes are auto-filled in <strong>column K</strong> for every row.
+                    </div>
+                    <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+                      <span style={{ color: TEAL, fontWeight: 800 }}>2.</span>
+                      Copy the code and share it with the sender + receiver on WhatsApp.
+                    </div>
+                    <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+                      <span style={{ color: TEAL, fontWeight: 800 }}>3.</span>
+                      To refill codes for new rows: in the sheet, <strong>SKL Tracking → Fill delivery codes</strong>.
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* Offline mode — Excel upload + published-CSV fallback. */}
+                  <div style={{ marginBottom: 22 }}>
+                    <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 12 }}>
+                      <Upload size={15} color={TEAL} style={{ flexShrink: 0, marginTop: 2 }} />
+                      <div>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: NAVY, marginBottom: 4 }}>Option A · Upload Excel file</div>
+                        <p style={{ fontSize: 12.5, color: BODY, lineHeight: 1.6 }}>
+                          Upload your <code style={{ background: "#F0F4F8", padding: "1px 5px", borderRadius: 3, fontSize: 11 }}>DAILY TRACKING.xlsx</code> — every monthly sheet is read automatically.
+                          Delivery codes are generated for each row.
+                        </p>
+                      </div>
+                    </div>
+                    <input
+                      ref={fileRef}
+                      type="file"
+                      accept=".xlsx,.xls,.csv"
+                      onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ""; }}
+                      style={{ display: "none" }}
+                    />
+                    <button
+                      onClick={() => fileRef.current?.click()}
+                      disabled={loading}
+                      className="btn-primary"
+                      style={{ padding: "10px 20px", fontSize: 13, opacity: loading ? 0.55 : 1 }}>
+                      {loading ? <><RefreshCw size={13} style={{ animation: "spin 1s linear infinite" }} /> Loading…</> : <><Upload size={13} /> Choose Excel file</>}
+                    </button>
+                  </div>
+
+                  <div style={{ paddingTop: 22, borderTop: "1px solid rgba(0,0,0,0.06)" }}>
+                    <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 12 }}>
+                      <Link2 size={15} color={NAVY2} style={{ flexShrink: 0, marginTop: 2 }} />
+                      <div>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: NAVY, marginBottom: 4 }}>Option B · Google Sheet URL</div>
+                        <p style={{ fontSize: 12.5, color: BODY, lineHeight: 1.6 }}>
+                          Publish the sheet (<strong>File → Share → Publish to web → CSV</strong>) then paste the URL. Auto-refreshes on each page visit.
+                        </p>
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                      <div style={{ position: "relative", flex: 1, minWidth: 220 }}>
+                        <Link2 size={12} style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", color: MUTED, pointerEvents: "none" }} />
+                        <input type="url" value={sheetUrl} onChange={e => setSheetUrl(e.target.value)}
+                          placeholder="https://docs.google.com/spreadsheets/d/..."
+                          style={{ width: "100%", padding: "10px 14px 10px 34px", background: "#F7F8FA", border: "1px solid rgba(0,0,0,0.09)", borderRadius: 9, fontSize: 13, color: NAVY, fontFamily: "inherit", outline: "none" }} />
+                      </div>
+                      <button onClick={() => fetchSheet(sheetUrl)} disabled={!sheetUrl || loading} className="btn-primary" style={{ padding: "10px 20px", fontSize: 13, opacity: !sheetUrl || loading ? 0.55 : 1 }}>
+                        {loading ? "…" : "Connect"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {isLive && (
+                    <div style={{ marginTop: 22, paddingTop: 18, borderTop: "1px solid rgba(0,0,0,0.06)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+                      <div style={{ fontSize: 12, color: BODY }}>
+                        <strong style={{ color: NAVY }}>{data.length}</strong> live shipments loaded
+                        {data[0]?.sourceSheet && <> from <strong>{[...new Set(data.map(d => d.sourceSheet))].join(", ")}</strong></>}
+                      </div>
+                      <button onClick={resetToDemo} className="btn-glass" style={{ padding: "8px 14px", fontSize: 12 }}>
+                        Reset to demo data
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+
               {error && (
-                <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 7, padding: "9px 13px", background: "#FFF2F2", border: "1px solid rgba(220,38,38,0.2)", borderRadius: 9 }}>
+                <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 7, padding: "9px 13px", background: "#FFF2F2", border: "1px solid rgba(220,38,38,0.2)", borderRadius: 9 }}>
                   <AlertCircle size={13} color="#DC2626" />
                   <span style={{ fontSize: 12, color: "#DC2626" }}>{error}</span>
                 </div>
               )}
+
+              {/* Admin: code list for sharing with sender/receiver */}
+              {isLive && <CodeList data={data} />}
             </div>
           </motion.div>
         )}
@@ -449,9 +688,83 @@ export default function Track() {
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
         @media (max-width: 640px) {
-          .result-grid { grid-template-columns: 1fr !important; }
+          .details-grid { grid-template-columns: 1fr !important; }
+          .track-input-row { flex-direction: column; }
         }
       `}</style>
     </div>
   );
 }
+
+/* ── Admin: list of LR NO → delivery code, so client can share ── */
+function CodeList({ data }: { data: Shipment[] }) {
+  const [copied, setCopied] = useState<string>("");
+  const [filter, setFilter] = useState("");
+  const filtered = useMemo(() => {
+    const q = filter.trim().toUpperCase();
+    if (!q) return data.slice(0, 30);
+    return data.filter(s =>
+      s.lrNo.toUpperCase().includes(q) ||
+      s.code.toUpperCase().includes(q) ||
+      s.to.toUpperCase().includes(q) ||
+      s.from.toUpperCase().includes(q),
+    ).slice(0, 30);
+  }, [data, filter]);
+
+  const copy = (code: string) => {
+    navigator.clipboard?.writeText(code).then(() => {
+      setCopied(code);
+      setTimeout(() => setCopied(""), 1200);
+    });
+  };
+
+  return (
+    <div style={{ marginTop: 22, paddingTop: 18, borderTop: "1px solid rgba(0,0,0,0.06)" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
+        <div style={{ fontSize: 12.5, fontWeight: 700, color: NAVY }}>Delivery codes to share</div>
+        <input
+          type="text" value={filter} onChange={e => setFilter(e.target.value)}
+          placeholder="Filter LR, code, city…"
+          style={{ padding: "6px 10px", background: "#F7F8FA", border: "1px solid rgba(0,0,0,0.09)", borderRadius: 8, fontSize: 12, color: NAVY, fontFamily: "inherit", outline: "none", width: 180 }}
+        />
+      </div>
+      <div style={{ maxHeight: 260, overflowY: "auto", border: "1px solid rgba(0,0,0,0.06)", borderRadius: 10 }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+          <thead>
+            <tr style={{ background: "#F7F8FA", position: "sticky", top: 0 }}>
+              <th style={{ textAlign: "left", padding: "8px 12px", color: MUTED, fontWeight: 700, fontSize: 10, textTransform: "uppercase", letterSpacing: "0.1em" }}>LR NO</th>
+              <th style={{ textAlign: "left", padding: "8px 12px", color: MUTED, fontWeight: 700, fontSize: 10, textTransform: "uppercase", letterSpacing: "0.1em" }}>Route</th>
+              <th style={{ textAlign: "left", padding: "8px 12px", color: MUTED, fontWeight: 700, fontSize: 10, textTransform: "uppercase", letterSpacing: "0.1em" }}>Code</th>
+              <th style={{ width: 40 }}></th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map(s => (
+              <tr key={s.code} style={{ borderTop: "1px solid rgba(0,0,0,0.05)" }}>
+                <td style={{ padding: "8px 12px", color: BODY, fontWeight: 600 }}>{s.lrNo}</td>
+                <td style={{ padding: "8px 12px", color: MUTED, fontSize: 11.5 }}>{s.from} → {s.to}</td>
+                <td style={{ padding: "8px 12px", color: NAVY, fontWeight: 700, fontFamily: "ui-monospace,SFMono-Regular,Menlo,monospace", letterSpacing: "0.05em" }}>{s.code}</td>
+                <td style={{ padding: "8px 12px" }}>
+                  <button onClick={() => copy(s.code)}
+                    style={{ padding: 4, background: "transparent", border: "none", cursor: "pointer", color: copied === s.code ? TEAL : MUTED, display: "flex", alignItems: "center" }}
+                    title="Copy code">
+                    {copied === s.code ? <Check size={13} /> : <Copy size={13} />}
+                  </button>
+                </td>
+              </tr>
+            ))}
+            {filtered.length === 0 && (
+              <tr><td colSpan={4} style={{ padding: "20px 12px", textAlign: "center", color: MUTED, fontSize: 12 }}>No matches</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      {data.length > 30 && !filter && (
+        <div style={{ marginTop: 8, fontSize: 11, color: MUTED, textAlign: "center" }}>
+          Showing 30 of {data.length}. Type in the filter to find more.
+        </div>
+      )}
+    </div>
+  );
+}
+

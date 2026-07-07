@@ -14,9 +14,11 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="scene-grid" />
       </div>
 
+      <a href="#main" className="skip-link">Skip to content</a>
+
       <Navbar />
 
-      <main style={{ flex: 1, paddingTop: 72, display: "flex", flexDirection: "column", position: "relative", zIndex: 10 }}>
+      <main id="main" style={{ flex: 1, paddingTop: 72, display: "flex", flexDirection: "column", position: "relative", zIndex: 10 }}>
         <AnimatePresence mode="wait">
           <motion.div
             key={location}

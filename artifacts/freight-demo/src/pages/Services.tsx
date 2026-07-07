@@ -1,5 +1,6 @@
 import { Link } from "wouter";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { usePageMeta } from "@/lib/usePageMeta";
 import { motion, useScroll, useTransform } from "framer-motion";
 import {
   ArrowUpRight,
@@ -64,10 +65,10 @@ const SERVICES: Service[] = [
     image: IMG.ftl,
     bullets: [
       { label: "Vehicles", value: "20ft Open · 24ft Trailer · 32ft Container" },
-      { label: "Coverage", value: "Pan-India · 800+ cities" },
-      { label: "Transit", value: "24hr average TAT on trunk routes" },
+      { label: "Loading",  value: "Vasai · Bhiwandi · Nashik · Bhiwadi" },
+      { label: "Coverage", value: "Across India — 40+ delivery cities" },
     ],
-    tags: ["Dedicated Truck", "Direct Route", "24hr TAT"],
+    tags: ["Dedicated Truck", "Direct Route", "Any Load Size"],
   },
   {
     id: "ptl",
@@ -75,65 +76,65 @@ const SERVICES: Service[] = [
     eyebrow: "Part Truckload",
     title: "Pay for the space you use.",
     desc:
-      "Consolidated shipments moved through our hub network with fixed departure schedules and per-kg / per-CFT pricing. The most efficient way to move mid-sized loads.",
+      "Consolidated shipments where you share the truck with other loads on the same route. The most efficient way to move mid-sized cargo without booking an entire vehicle.",
     icon: Package,
     accent: TEAL,
     image: IMG.ptl,
     bullets: [
-      { label: "Vehicles", value: "Hub-to-hub via 32ft MXL" },
-      { label: "Coverage", value: "Metro corridors + Tier-2 links" },
-      { label: "Pricing", value: "Fixed rate-card, no surge" },
+      { label: "Vehicles", value: "Shared 32ft MXL and similar" },
+      { label: "Best for", value: "Loads under a full truck" },
+      { label: "Pricing",  value: "Per-kg / per-CFT" },
     ],
-    tags: ["Cost Efficient", "Shared Space", "Hub Network"],
+    tags: ["Cost Efficient", "Shared Space"],
   },
   {
     id: "cold",
     no: "03",
     eyebrow: "Cold Chain",
-    title: "Temperature-controlled, end to end.",
+    title: "Temperature-controlled trucks, on request.",
     desc:
-      "Refrigerated fleet from −20 °C to +25 °C with continuous telemetry and breach alerts. Purpose-built for pharma, dairy, produce, and quick-commerce food.",
+      "For pharma, dairy, produce and food loads that need refrigerated transport. We arrange refer trucks in the required temperature range from our carrier network.",
     icon: ThermometerSnowflake,
     accent: "#2563EB",
     image: IMG.cold,
     bullets: [
-      { label: "Range", value: "−20 °C to +25 °C · 14ft to 32ft" },
-      { label: "Compliance", value: "FSSAI · GDP · WHO-PQ ready" },
-      { label: "Telemetry", value: "Live temp + door sensors" },
+      { label: "Range",    value: "Chilled to frozen — as per your cargo" },
+      { label: "Vehicles", value: "14ft to 32ft reefer" },
+      { label: "Best for", value: "Perishables and pharma" },
     ],
-    tags: ["Temp Monitoring", "Pharma Grade", "FSSAI Compliant"],
+    tags: ["Temperature Controlled", "Reefer Trucks"],
   },
   {
     id: "express",
     no: "04",
-    eyebrow: "Express Delivery",
-    title: "Team drivers. Non-stop transit.",
+    eyebrow: "Priority Loads",
+    title: "Time-sensitive shipments, prioritised.",
     desc:
-      "Two drivers per vehicle for uninterrupted running on time-critical loads. Guaranteed windows backed by a penalty-linked SLA and live geofence updates.",
+      "When the shipment can't wait for the usual matching window, we source a truck on priority from drivers already familiar with your route.",
     icon: Clock,
     accent: "#D97706",
     image: IMG.express,
     bullets: [
-      { label: "Vehicles", value: "Air-suspension trucks · e-com vans" },
-      { label: "Windows", value: "6h / 12h / 24h guaranteed" },
-      { label: "SLA", value: "Penalty-backed with credits" },
+      { label: "Best for",  value: "Same-week critical loads" },
+      { label: "Sourcing",  value: "Preferred drivers on the route" },
+      { label: "Booking",   value: "Call the coordinator directly" },
     ],
-    tags: ["24hr Delivery", "Team Drivers", "SLA Backed"],
+    tags: ["Time-Sensitive", "Priority Sourcing"],
   },
 ];
 
 const PROCESS = [
-  { no: "01", title: "Book", desc: "Instant quote in 30 seconds, or share a load list — we onboard bulk lanes overnight.", icon: MapPin },
-  { no: "02", title: "Match", desc: "Our engine picks a verified carrier in under 4 hours based on lane, capacity and rating.", icon: Gauge },
+  { no: "01", title: "Book", desc: "Share your load on WhatsApp or the quote form. We come back with a truck and a rate, usually the same day.", icon: MapPin },
+  { no: "02", title: "Match", desc: "Our coordinator picks the right truck from our carrier network — usually the same day, based on lane, capacity, and load type.", icon: Gauge },
   { no: "03", title: "Move", desc: "Live GPS, temp, and door sensors stream into your dashboard end-to-end.", icon: Radio },
   { no: "04", title: "Prove", desc: "Digital POD, e-invoice and analytics land in your inbox before the truck heads back.", icon: ShieldCheck },
 ];
 
 const CAPABILITIES = [
-  { label: "Verified Carriers", value: "50k+" },
-  { label: "Cities Served", value: "800+" },
-  { label: "On-time Rate", value: "98.4%" },
-  { label: "Avg Cost Saving", value: "30%" },
+  { label: "Cities Delivered To", value: "40+" },
+  { label: "Loading Hubs",        value: "4"   },
+  { label: "Shipments Tracked",   value: "100%" },
+  { label: "Coordinator",         value: "Direct" },
 ];
 
 /* ─── HERO ─────────────────────────────────────────────────────── */
@@ -169,8 +170,10 @@ function Hero() {
           muted
           loop
           playsInline
-          preload="auto"
+          preload="metadata"
+          aria-hidden
           poster="https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?w=1600&q=60"
+          onError={(e) => { (e.currentTarget as HTMLVideoElement).style.display = "none"; }}
           style={{
             position: "absolute",
             inset: 0,
@@ -269,10 +272,10 @@ function Hero() {
             marginBottom: 28,
           }}
         >
-          Move anything.{" "}
-          <span style={{ color: "rgba(255,255,255,0.4)" }}>Anywhere.</span>
+          The right truck{" "}
+          <span style={{ color: "rgba(255,255,255,0.4)" }}>for the load.</span>
           <br />
-          <span style={{ color: TEAL }}>On time.</span>
+          <span style={{ color: TEAL }}>Every time.</span>
         </motion.h1>
 
         <motion.p
@@ -287,9 +290,9 @@ function Hero() {
             marginBottom: 44,
           }}
         >
-          Four purpose-built service lines and one control tower — engineered
-          for shippers who cannot afford a late truck. From a single pallet to
-          an entire fleet, we plan, price, and prove every mile.
+          As a freight broker, we don't run our own trucks — we run relationships. Full truckload,
+          part truckload, cold chain, or time-sensitive: we source the right vehicle from our
+          carrier network and coordinate the shipment end-to-end.
         </motion.p>
 
         <motion.div
@@ -821,7 +824,7 @@ function ControlCTA() {
                 textTransform: "uppercase",
               }}
             >
-              24 / 7 Mission Control
+              Every shipment tracked
             </span>
           </div>
 
@@ -834,15 +837,15 @@ function ControlCTA() {
               marginBottom: 18,
             }}
           >
-            One control tower.
+            One coordinator.
             <br />
-            <span style={{ color: TEAL }}>Every mile visible.</span>
+            <span style={{ color: TEAL }}>Every checkpoint logged.</span>
           </h2>
 
           <p style={{ fontSize: 16, lineHeight: 1.75, color: "rgba(255,255,255,0.72)", marginBottom: 32, maxWidth: 480 }}>
-            Predictive routing steers trucks around weather and traffic before
-            they happen. Our ops team is on call around the clock — you always
-            know where your freight is, and what happens next.
+            Every shipment we handle is recorded on a live tracking sheet — pickup,
+            each transit stop, and unloading. Sender and receiver both get a delivery
+            code and can check the status any time.
           </p>
 
           <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
@@ -893,10 +896,10 @@ function ControlCTA() {
         {/* Right — spec strip */}
         <div style={{ position: "relative", zIndex: 2, display: "flex", flexDirection: "column", gap: 16 }}>
           {[
-            { icon: Radio, label: "Live GPS + Temp", value: "Sub-2-min ping cadence" },
-            { icon: Wrench, label: "Ops Response", value: "Under 6 min average" },
-            { icon: ShieldCheck, label: "Insurance", value: "Fully covered, all loads" },
-            { icon: Gauge, label: "Route Optimization", value: "AI-assisted, retrained daily" },
+            { icon: Radio,       label: "Live tracking",      value: "By delivery code, sender + receiver" },
+            { icon: Wrench,      label: "Single coordinator", value: "One person owns your shipment" },
+            { icon: ShieldCheck, label: "Cargo insurance",    value: "Coverage on every load" },
+            { icon: Gauge,       label: "Loading hubs",       value: "Vasai · Bhiwandi · Nashik · Bhiwadi" },
           ].map(({ icon: Icon, label, value }) => (
             <div
               key={label}
@@ -953,14 +956,10 @@ function ControlCTA() {
 
 /* ─── PAGE ─────────────────────────────────────────────────────── */
 export default function Services() {
-  // Keep tab title synced
-  useEffect(() => {
-    const prev = document.title;
-    document.title = "Services — Move anything. Anywhere. On time.";
-    return () => {
-      document.title = prev;
-    };
-  }, []);
+  usePageMeta(
+    "Services",
+    "Full-truckload, part-truckload, cold chain, and express freight across 40+ Indian cities — coordinated end-to-end from Shree Krishna Logistics loading hubs in Vasai, Bhiwandi, Nashik, and Bhiwadi.",
+  );
 
   // Warm placeholder state for image errors
   const [imgReady] = useState(true);

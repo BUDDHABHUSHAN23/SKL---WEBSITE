@@ -17,9 +17,15 @@
     color-scheme: light;
   }
 
-  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 2px; }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.18);
+    border-radius: 5px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(0, 0, 0, 0.32); background-clip: padding-box; }
 }
 
 /* ─── SCENE BACKGROUND — clean white ───────────────────────────── */
@@ -94,14 +100,14 @@
   align-items: center;
   gap: 6px;
   padding: 4px 11px;
-  background: #F0FBF7;
-  border: 1px solid rgba(50, 179, 146, 0.3);
+  background: #E6F7F1;
+  border: 1px solid rgba(15, 122, 95, 0.35);
   border-radius: 100px;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #32B392;
+  color: #0E6E55;
 }
 
 /* ─── INPUTS ───────────────────────────────────────────────────── */
@@ -273,4 +279,83 @@
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+/* ─── RESPONSIVE HELPERS ────────────────────────────────────────── */
+/* Hero collapses to single column below 900px.
+   The !important beats the inline fallback style used in Home.tsx so
+   the media query still wins on mobile. */
+@media (max-width: 900px) {
+  .hero-grid {
+    grid-template-columns: 1fr !important;
+    gap: 40px !important;
+  }
+}
+
+/* Grids on About / Contact / Track that collapse on mobile */
+.about-grid,
+.values-grid,
+.team-grid,
+.stats-grid,
+.contact-grid {
+  display: grid;
+  gap: 24px;
+}
+.about-grid   { grid-template-columns: 1fr 1fr; }
+.values-grid  { grid-template-columns: repeat(4, 1fr); }
+.team-grid    { grid-template-columns: repeat(4, 1fr); }
+.stats-grid   { grid-template-columns: repeat(3, 1fr); }
+.contact-grid { grid-template-columns: 1fr 1fr; }
+
+/* !important so the CSS wins over any inline gridTemplateColumns
+   the pages set for the desktop fallback layout. */
+@media (max-width: 900px) {
+  .about-grid   { grid-template-columns: 1fr !important; }
+  .values-grid  { grid-template-columns: repeat(2, 1fr) !important; }
+  .team-grid    { grid-template-columns: repeat(2, 1fr) !important; }
+  .stats-grid   { grid-template-columns: 1fr !important; }
+  .contact-grid { grid-template-columns: 1fr !important; }
+}
+
+/* ─── PAGE PADDING ──────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .page-pad { padding-left: 20px !important; padding-right: 20px !important; }
+}
+
+/* ─── ACCESSIBILITY ─────────────────────────────────────────────── */
+*:focus-visible {
+  outline: 2px solid #32B392;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 12px;
+  padding: 8px 14px;
+  background: #1A1A2E;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  text-decoration: none;
+  z-index: 1000;
+  transition: top 0.2s ease;
+}
+.skip-link:focus {
+  top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .ticker-track { animation: none; }
+  .pulse-dot::before { animation: none; }
 }

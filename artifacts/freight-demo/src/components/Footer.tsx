@@ -25,16 +25,11 @@ const PLATFORM_LINKS: [string, string][] = [
   ["Services", "/services"],
   ["Track Shipment", "/track"],
   ["Get a Quote", "/quote"],
-  ["Carrier Portal", "#"],
-  ["API & Integrations", "#"],
 ];
 
 const COMPANY_LINKS: [string, string][] = [
   ["About Us", "/about"],
   ["Contact", "/contact"],
-  ["Careers", "#"],
-  ["Press & Media", "#"],
-  ["Sustainability", "#"],
 ];
 
 const SERVICES_LINKS: [string, string][] = [
@@ -44,19 +39,17 @@ const SERVICES_LINKS: [string, string][] = [
   ["Express Delivery", "/services#express"],
 ];
 
-const SOCIAL = [
-  { Icon: Linkedin, label: "LinkedIn", href: "#" },
-  { Icon: Instagram, label: "Instagram", href: "#" },
-  { Icon: Youtube, label: "YouTube", href: "#" },
-  { Icon: Facebook, label: "Facebook", href: "#" },
+// Social handles — add real URLs here when the client has accounts.
+// Any entry with href "#" is hidden so we don't ship dead links.
+const SOCIAL: { Icon: typeof Linkedin; label: string; href: string }[] = [
+  // { Icon: Linkedin,  label: "LinkedIn",  href: "https://linkedin.com/company/..." },
+  // { Icon: Instagram, label: "Instagram", href: "https://instagram.com/..." },
+  // { Icon: Facebook,  label: "Facebook",  href: "https://facebook.com/..." },
 ];
 
 const CERTIFICATIONS = [
-  "MSME Registered",
-  "GSTIN 03AABCS1234K1Z5",
-  "ISO 9001:2015",
-  "IBA Approved",
-  "Cargo Insured",
+  "Insured shipments",
+  "Trusted carrier network",
 ];
 
 /* ─── Top CTA strip ────────────────────────────────────────────── */
@@ -163,8 +156,8 @@ function CTAStrip() {
               maxWidth: 520,
             }}
           >
-            Get a market-rate quote in 30 seconds. No commitment, no calls, no
-            back-and-forth.
+            Share your load details on WhatsApp. Our coordinator will come back
+            with a truck and a rate — usually the same day.
           </p>
         </div>
 
@@ -240,6 +233,8 @@ function CTAStrip() {
 }
 
 /* ─── Newsletter form ──────────────────────────────────────────── */
+const WA_PHONE = "919819121717";
+
 function Newsletter() {
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
@@ -248,7 +243,10 @@ function Newsletter() {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (email) setSubscribed(true);
+        if (!email) return;
+        const msg = `Hi, please keep me in the loop for freight enquiries. Email: ${email}`;
+        window.open(`https://wa.me/${WA_PHONE}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+        setSubscribed(true);
       }}
     >
       <label
@@ -262,10 +260,10 @@ function Newsletter() {
           marginBottom: 10,
         }}
       >
-        Freight Insights, Monthly
+        Stay in Touch
       </label>
       <p style={{ fontSize: 13, color: MID, lineHeight: 1.6, marginBottom: 14 }}>
-        Lane rates, capacity trends, and industry playbooks — no spam.
+        Leave your email — we&rsquo;ll reach out on WhatsApp when we can help with a load.
       </p>
 
       {subscribed ? (
@@ -283,7 +281,7 @@ function Newsletter() {
             color: TEAL,
           }}
         >
-          <ShieldCheck size={16} /> You&rsquo;re on the list. Next issue arrives 1st.
+          <ShieldCheck size={16} /> Thanks &mdash; we&rsquo;ll be in touch.
         </div>
       ) : (
         <div style={{ display: "flex", gap: 8 }}>
@@ -452,9 +450,9 @@ export function Footer() {
                   marginBottom: 26,
                 }}
               >
-                Moving India, mile after mile — a trusted partner for
-                full-truckload, cold chain, and express freight across 800+
-                cities.
+                A trusted freight broker out of Navi Mumbai — full-truckload
+                deliveries across 40+ cities, coordinated from our loading hubs
+                in Vasai, Bhiwandi, Nashik, and Bhiwadi.
               </p>
 
               {/* Address block */}
@@ -496,8 +494,8 @@ export function Footer() {
                       Corporate Office
                     </div>
                     <div style={{ fontSize: 13.5, color: BODY, lineHeight: 1.55 }}>
-                      Focal Point, Phase VII<br />
-                      Ludhiana 141010, Punjab
+                      CBD Belapur<br />
+                      Navi Mumbai, Maharashtra
                     </div>
                   </div>
                 </div>
@@ -539,7 +537,8 @@ export function Footer() {
                 </div>
               </div>
 
-              {/* Social */}
+              {/* Social — only rendered when there are real links to show */}
+              {SOCIAL.length > 0 && (
               <div>
                 <div
                   style={{
@@ -592,6 +591,7 @@ export function Footer() {
                   ))}
                 </div>
               </div>
+              )}
             </div>
 
             <LinkColumn title="Services" items={SERVICES_LINKS} />
@@ -614,7 +614,7 @@ export function Footer() {
               </h3>
               <div style={{ display: "flex", flexDirection: "column", gap: 14, marginBottom: 28 }}>
                 <a
-                  href="tel:+911800755454"
+                  href="tel:+919819121717"
                   style={{
                     display: "flex",
                     alignItems: "center",
@@ -629,10 +629,28 @@ export function Footer() {
                   onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.color = BODY)}
                 >
                   <Phone size={14} color={TEAL} />
-                  +91 1800-SKL-INDIA
+                  +91 98191 21717
                 </a>
                 <a
-                  href="mailto:hello@shreekrishnalogistics.in"
+                  href="tel:+919320121717"
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    fontSize: 13.5,
+                    color: BODY,
+                    textDecoration: "none",
+                    fontWeight: 600,
+                    transition: "color 0.2s ease",
+                  }}
+                  onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.color = NAVY)}
+                  onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.color = BODY)}
+                >
+                  <Phone size={14} color={TEAL} />
+                  +91 93201 21717
+                </a>
+                <a
+                  href="mailto:logistikssk@gmail.com"
                   style={{
                     display: "flex",
                     alignItems: "center",
@@ -648,7 +666,7 @@ export function Footer() {
                   onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.color = BODY)}
                 >
                   <Mail size={14} color={TEAL} />
-                  hello@shreekrishnalogistics.in
+                  info@shreekrishnalogistics.in
                 </a>
               </div>
 
@@ -734,13 +752,8 @@ export function Footer() {
                 flexWrap: "wrap",
               }}
             >
-              {[
-                ["Privacy Policy", "#"],
-                ["Terms of Service", "#"],
-                ["Cookies", "#"],
-                ["Sitemap", "#"],
-              ].map(([label, to]) => (
-                <a
+              {([["Privacy Policy", "/privacy"], ["Terms of Service", "/terms"]] as [string, string][]).map(([label, to]) => (
+                <Link
                   key={label}
                   href={to}
                   style={{
@@ -754,7 +767,7 @@ export function Footer() {
                   onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.color = LOW)}
                 >
                   {label}
-                </a>
+                </Link>
               ))}
               <span
                 style={{

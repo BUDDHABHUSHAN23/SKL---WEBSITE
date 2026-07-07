@@ -2,6 +2,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle2, ArrowRight, MapPin, Package, Phone, User } from "lucide-react";
 import { Link } from "wouter";
+import { usePageMeta } from "@/lib/usePageMeta";
 
 const C = { text: "#0A0B14", mid: "rgba(10,11,20,0.55)", low: "rgba(10,11,20,0.38)", lowest: "rgba(10,11,20,0.28)" };
 
@@ -25,13 +26,33 @@ const inputStyle: React.CSSProperties = {
   boxShadow: "inset 0 1px 0 rgba(255,255,255,1), 0 1px 3px rgba(0,0,0,0.04)",
 };
 
+const WA_PHONE = "919819121717";
+
 export default function Quote() {
+  usePageMeta(
+    "Request a Quote",
+    "Share your load details — pickup, drop, cargo type — and a Shree Krishna Logistics coordinator will call back with a truck and a rate the same day.",
+  );
   const [submitted, setSubmitted] = useState(false);
   const [refId, setRefId] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setRefId(`FLW-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`);
+    const fd = new FormData(e.currentTarget);
+    const ref = `SKL-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const msg = [
+      `Hi, I'd like to post a load. (Ref ${ref})`,
+      ``,
+      `Pickup: ${fd.get("pickup") || "-"}`,
+      `Drop: ${fd.get("drop") || "-"}`,
+      `Load type: ${fd.get("loadType") || "-"}`,
+      `Weight (tons): ${fd.get("weight") || "-"}`,
+      `Pickup date: ${fd.get("date") || "-"}`,
+      `Name: ${fd.get("name") || "-"}`,
+      `Phone: ${fd.get("phone") || "-"}`,
+    ].join("%0A");
+    window.open(`https://wa.me/${WA_PHONE}?text=${msg}`, "_blank", "noopener,noreferrer");
+    setRefId(ref);
     setSubmitted(true);
   };
 
@@ -41,9 +62,9 @@ export default function Quote() {
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} style={{ textAlign: "center", marginBottom: 48 }}>
         <span className="chip" style={{ marginBottom: 16, display: "inline-flex" }}>INSTANT QUOTE</span>
         <h1 style={{ fontSize: "clamp(32px,4vw,56px)", fontWeight: 900, letterSpacing: "-2px", color: C.text, marginTop: 14, marginBottom: 14 }}>
-          Post a Load
+          Request a Quote
         </h1>
-        <p style={{ fontSize: 17, color: C.mid }}>Fill out the details below to get instant quotes from our carrier network.</p>
+        <p style={{ fontSize: 17, color: C.mid }}>Share your load details below. Our coordinator will call you back with a truck and a rate.</p>
       </motion.div>
 
       <AnimatePresence mode="wait">
@@ -62,11 +83,11 @@ export default function Quote() {
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
                     <div>
                       <FieldLabel>Pickup Location</FieldLabel>
-                      <input required type="text" placeholder="City, State" style={inputStyle} />
+                      <input required name="pickup" type="text" placeholder="City, State" style={inputStyle} />
                     </div>
                     <div>
                       <FieldLabel>Drop Location</FieldLabel>
-                      <input required type="text" placeholder="City, State" style={inputStyle} />
+                      <input required name="drop" type="text" placeholder="City, State" style={inputStyle} />
                     </div>
                   </div>
                 </div>
@@ -83,23 +104,23 @@ export default function Quote() {
                     <div>
                       <FieldLabel>Load Type</FieldLabel>
                       <div style={{ position: "relative" }}>
-                        <select required style={{ ...inputStyle, appearance: "none", cursor: "pointer" }}>
-                          <option value="ftl">Full Truckload (FTL)</option>
-                          <option value="ptl">Part Truckload (PTL)</option>
-                          <option value="cold">Cold Chain</option>
-                          <option value="express">Express Delivery</option>
+                        <select required name="loadType" style={{ ...inputStyle, appearance: "none", cursor: "pointer" }}>
+                          <option value="Full Truckload (FTL)">Full Truckload (FTL)</option>
+                          <option value="Part Truckload (PTL)">Part Truckload (PTL)</option>
+                          <option value="Cold Chain">Cold Chain</option>
+                          <option value="Express Delivery">Express Delivery</option>
                         </select>
                         <div style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", fontSize: 10, color: C.low, pointerEvents: "none" }}>▼</div>
                       </div>
                     </div>
                     <div>
                       <FieldLabel>Weight (Tons)</FieldLabel>
-                      <input required type="number" min="0.1" step="0.1" placeholder="e.g. 15" style={inputStyle} />
+                      <input required name="weight" type="number" min="0.1" step="0.1" placeholder="e.g. 15" style={inputStyle} />
                     </div>
                   </div>
                   <div style={{ marginTop: 16 }}>
                     <FieldLabel>Pickup Date</FieldLabel>
-                    <input required type="date" style={inputStyle} />
+                    <input required name="date" type="date" style={inputStyle} />
                   </div>
                 </div>
 
@@ -114,24 +135,24 @@ export default function Quote() {
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
                     <div>
                       <FieldLabel>Your Name</FieldLabel>
-                      <input required type="text" placeholder="Full Name" style={inputStyle} />
+                      <input required name="name" type="text" placeholder="Full Name" style={inputStyle} />
                     </div>
                     <div>
                       <FieldLabel>Phone Number</FieldLabel>
                       <div style={{ position: "relative" }}>
                         <Phone size={13} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: C.lowest, pointerEvents: "none" }} />
-                        <input required type="tel" placeholder="+91 98765 43210" style={{ ...inputStyle, paddingLeft: 36 }} />
+                        <input required name="phone" type="tel" placeholder="+91 98765 43210" style={{ ...inputStyle, paddingLeft: 36 }} />
                       </div>
                     </div>
                   </div>
                 </div>
 
                 <button type="submit" className="btn-primary" style={{ width: "100%", justifyContent: "center", fontSize: 16, padding: "16px 24px" }}>
-                  Get Instant Quotes <ArrowRight size={17} />
+                  Send enquiry on WhatsApp <ArrowRight size={17} />
                 </button>
 
                 <p style={{ textAlign: "center", marginTop: 14, fontSize: 12, color: C.lowest }}>
-                  Free · No commitment · Average response in 28 seconds
+                  Free · No commitment · We usually reply the same day
                 </p>
               </form>
             </div>
@@ -146,9 +167,9 @@ export default function Quote() {
                 <CheckCircle2 size={34} color="#16A34A" />
               </div>
 
-              <h2 style={{ fontSize: 32, fontWeight: 900, letterSpacing: "-1px", color: C.text, marginBottom: 12 }}>Load Posted!</h2>
+              <h2 style={{ fontSize: 32, fontWeight: 900, letterSpacing: "-1px", color: C.text, marginBottom: 12 }}>Enquiry received!</h2>
               <p style={{ fontSize: 16, color: C.mid, maxWidth: 400, margin: "0 auto 32px", lineHeight: 1.65 }}>
-                Your load has been broadcasted to our network of 50,000+ carriers. You'll receive quotes shortly.
+                We have your load details. Our coordinator will call you back within the day with a truck and a rate.
               </p>
 
               <div style={{ padding: "20px 32px", background: "rgba(255,255,255,0.55)", borderTop: "1px solid rgba(255,255,255,0.95)", borderLeft: "1px solid rgba(255,255,255,0.7)", borderRight: "1px solid rgba(0,0,0,0.05)", borderBottom: "1px solid rgba(0,0,0,0.06)", borderRadius: 16, display: "inline-block", marginBottom: 36, boxShadow: "inset 0 1px 0 rgba(255,255,255,1)" }}>
