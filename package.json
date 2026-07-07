@@ -1,7 +1,13 @@
 {
-  "name": "workspace",
+  "name": "skl-website",
   "version": "0.0.0",
+  "description": "Shree Krishna Logistics - demo freight website",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BUDDHABHUSHAN23/SKL---WEBSITE.git"
+  },
+  "author": "BUDDHABHUSHAN23",
   "scripts": {
     "preinstall": "node -e \"const ua=process.env.npm_config_user_agent||'';if(!/^pnpm\\//.test(ua)){console.error('\\n\\u001b[33mThis is a pnpm workspace.\\u001b[0m Please run \\u001b[1mpnpm install\\u001b[0m instead of npm/yarn.\\nInstall pnpm from https://pnpm.io/installation, then re-run.\\n');process.exit(1)}\"",
     "build": "pnpm run typecheck && pnpm -r --if-present run build",
