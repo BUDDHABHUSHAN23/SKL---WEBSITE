@@ -107,7 +107,11 @@ export default function Home() {
   );
   const [mode, setMode] = useState<'shipper' | 'carrier'>('shipper');
   const [scrollY, setScrollY] = useState(0);
-  const [heroForm, setHeroForm] = useState({ pickup: '', drop: '', loadType: 'Full Truckload (FTL)' });
+  const [heroForm, setHeroForm] = useState({
+    pickup: '',
+    drop: '',
+    loadType: 'Full Truckload (FTL)',
+  });
   const videoRef = useRef<HTMLVideoElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
 
@@ -129,7 +133,7 @@ export default function Home() {
     eyebrow: 'For Shippers',
     h1: 'Moving India,',
     h2: 'Mile after mile.',
-    sub: "A trusted freight broker out of Navi Mumbai. Full-truckload deliveries across 40+ cities, coordinated end-to-end from our loading hubs in Vasai, Bhiwandi, Nashik and Bhiwadi.",
+    sub: 'A trusted freight broker out of Navi Mumbai. Full-truckload deliveries across 250+ cities, coordinated end-to-end from our loading hubs in Vasai, Bhiwandi, Nashik, Bhiwadi, JNPT.',
     cta: 'Post a Load',
     ctaHref: '/quote',
     secondary: 'See how it works',
@@ -139,7 +143,7 @@ export default function Home() {
     eyebrow: 'For Carriers',
     h1: 'List Your Fleet.',
     h2: 'Earn 30% More.',
-    sub: "Partner with us to keep your trucks moving. Steady loads from our shipper network, fair rates, and on-time payments — coordinated by a single point of contact.",
+    sub: 'Partner with us to keep your trucks moving. Steady loads from our shipper network, fair rates, and on-time payments — coordinated by a single point of contact.',
     cta: 'Register Your Fleet',
     ctaHref: '/contact',
     secondary: 'Learn about carrier benefits',
@@ -178,8 +182,7 @@ export default function Home() {
             style={{
               position: 'absolute',
               inset: 0,
-              background:
-                'linear-gradient(135deg, #EEF2FF 0%, #E8EEFF 55%, #F0FBF7 130%)',
+              background: 'linear-gradient(135deg, #EEF2FF 0%, #E8EEFF 55%, #F0FBF7 130%)',
             }}
           />
           <video
@@ -190,7 +193,9 @@ export default function Home() {
             playsInline
             preload="auto"
             aria-hidden
-            onError={(e) => { (e.currentTarget as HTMLVideoElement).style.display = 'none'; }}
+            onError={(e) => {
+              (e.currentTarget as HTMLVideoElement).style.display = 'none';
+            }}
             style={{
               position: 'absolute',
               inset: 0,
@@ -619,8 +624,8 @@ export default function Home() {
                         value={heroForm.loadType}
                         onChange={(e) => setHeroForm((s) => ({ ...s, loadType: e.target.value }))}
                       >
-                        <option>Full Truckload (FTL)</option>
-                        <option>Part Truckload (PTL)</option>
+                        <option>Full Truck Load (FTL)</option>
+                        <option>Part Truck Load (PTL)</option>
                         <option>Cold Chain</option>
                         <option>Express Delivery</option>
                       </select>
@@ -740,6 +745,7 @@ export default function Home() {
           overflow: 'hidden',
           position: 'relative',
           zIndex: 10,
+          borderRadius: 2,
         }}
       >
         <div
@@ -809,10 +815,10 @@ export default function Home() {
       >
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 0 }}>
           {[
-            { value: 40, suffix: '+', label: 'Cities Delivered To' },
+            { value: 250, suffix: '+', label: 'Cities Delivered To' },
             { value: 4, suffix: '', label: 'Loading Hubs' },
             { value: 100, suffix: '%', label: 'Shipments Tracked' },
-            { value: 1, suffix: '', label: 'Coordinator per Shipment' },
+            { value: 2, suffix: '', label: 'Coordinator per Shipment' },
           ].map((s, i) => (
             <motion.div
               key={i}
@@ -1518,7 +1524,15 @@ function TestimonialCTA() {
       >
         {/* Quote carousel */}
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, marginBottom: 26 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 14,
+              marginBottom: 26,
+            }}
+          >
             <span
               style={{
                 fontSize: 11,
@@ -1572,7 +1586,17 @@ function TestimonialCTA() {
               transition={{ duration: 0.3, delay: 0.1 }}
               style={{ marginBottom: 30 }}
             >
-              <div style={{ fontSize: 12, color: MUTED, letterSpacing: '0.08em', textTransform: 'uppercase', fontWeight: 700 }}>{q.tag}</div>
+              <div
+                style={{
+                  fontSize: 12,
+                  color: MUTED,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  fontWeight: 700,
+                }}
+              >
+                {q.tag}
+              </div>
             </motion.div>
           </AnimatePresence>
 
@@ -1660,7 +1684,6 @@ function TestimonialCTA() {
             </div>
           </div>
         </div>
-
       </div>
     </section>
   );

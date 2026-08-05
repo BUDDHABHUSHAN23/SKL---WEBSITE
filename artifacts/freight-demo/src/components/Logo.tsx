@@ -7,10 +7,10 @@
  *                            and it renders that; falls back to SVG on error)
  */
 
-import { useState } from "react";
+import { useState } from 'react';
 
-const BRAND_BLUE = "#1B5BC7";
-const NAVY = "#1A1A2E";
+const BRAND_BLUE = '#1B5BC7';
+const NAVY = '#1A1A2E';
 
 export function Logo({
   full = false,
@@ -33,7 +33,13 @@ export function Logo({
         src="/skl-logo.png"
         alt="Shree Krishna Logistics"
         onError={() => setImgFailed(true)}
-        style={{ height, width: "auto", objectFit: "contain", display: "block" }}
+        style={{
+          height,
+          width: 'auto',
+          objectFit: 'contain',
+          display: 'block',
+          borderRadius: '10px',
+        }}
       />
     );
   }
@@ -45,7 +51,7 @@ export function Logo({
     <svg
       viewBox={`0 0 200 ${vbH}`}
       xmlns="http://www.w3.org/2000/svg"
-      style={{ height, width: "auto", display: "block" }}
+      style={{ height, width: 'auto', display: 'block' }}
       aria-label="Shree Krishna Logistics"
       role="img"
     >

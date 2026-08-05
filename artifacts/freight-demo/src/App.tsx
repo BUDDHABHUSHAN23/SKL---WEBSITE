@@ -13,6 +13,7 @@ import Track from "@/pages/Track";
 import Quote from "@/pages/Quote";
 import About from "@/pages/About";
 import Contact from "@/pages/Contact";
+import Gallery from "@/pages/Gallery";
 import Privacy from "@/pages/Privacy";
 import Terms from "@/pages/Terms";
 
@@ -28,6 +29,7 @@ function Router() {
         <Route path="/quote" component={Quote} />
         <Route path="/about" component={About} />
         <Route path="/contact" component={Contact} />
+        <Route path="/gallery" component={Gallery} />
         <Route path="/privacy" component={Privacy} />
         <Route path="/terms" component={Terms} />
         <Route component={NotFound} />
