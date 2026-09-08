@@ -206,18 +206,16 @@
 // }
 
 import {
-  Mail,
-  Phone,
-  MapPin,
-  Send,
-  CheckCircle2,
-  Clock,
-  MessageCircle,
-  ChevronDown,
-} from 'lucide-react';
-import { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { usePageMeta } from '@/lib/usePageMeta';
+import { AnimatePresence, motion } from 'framer-motion';
+import { CheckCircle2, Clock, Mail, MapPin, MessageCircle, Phone, Send } from 'lucide-react';
+import { useState } from 'react';
 
 const C = {
   text: '#0A0B14',
@@ -300,7 +298,7 @@ export default function Contact() {
   };
 
   return (
-    <div style={{ maxWidth: 1280, margin: '0 auto', padding: '60px 40px 100px', width: '100%' }}>
+    <div className="page-container">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -404,40 +402,27 @@ export default function Contact() {
                   </div>
                   <div>
                     <FieldLabel>Subject</FieldLabel>
-                    <div style={{ position: 'relative' }}>
-                      <select
-                        required
-                        name="subject"
-                        defaultValue=""
-                        style={{
-                          ...inputStyle,
-                          appearance: 'none',
-                          cursor: 'pointer',
-                          paddingRight: 40,
-                        }}
+                    <Select name="subject" required>
+                      <SelectTrigger
+                        style={{ ...inputStyle, height: 46, cursor: 'pointer', paddingRight: 14 }}
                         onFocus={focusRing}
                         onBlur={blurRing}
                       >
-                        <option value="" disabled>
-                          Select a topic...
-                        </option>
-                        <option>Load enquiry (I have cargo to move)</option>
-                        <option>Truck operator (I have vehicles to run)</option>
-                        <option>Question about a shipment</option>
-                        <option>Something else</option>
-                      </select>
-                      <ChevronDown
-                        size={16}
-                        color={C.low}
-                        style={{
-                          position: 'absolute',
-                          right: 14,
-                          top: '50%',
-                          transform: 'translateY(-50%)',
-                          pointerEvents: 'none',
-                        }}
-                      />
-                    </div>
+                        <SelectValue placeholder="Select a topic..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Load enquiry (I have cargo to move)">
+                          Load enquiry (I have cargo to move)
+                        </SelectItem>
+                        <SelectItem value="Truck operator (I have vehicles to run)">
+                          Truck operator (I have vehicles to run)
+                        </SelectItem>
+                        <SelectItem value="Question about a shipment">
+                          Question about a shipment
+                        </SelectItem>
+                        <SelectItem value="Something else">Something else</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div>
                     <FieldLabel>Message</FieldLabel>
@@ -568,6 +553,7 @@ export default function Contact() {
             </div>
 
             <div
+              className="contact-details-grid"
               style={{
                 marginTop: 24,
                 paddingTop: 20,

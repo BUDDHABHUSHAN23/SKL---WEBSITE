@@ -40,6 +40,13 @@ Build:
 pnpm run build
 ```
 
+Before deploying:
+
+- Set `VITE_TRACK_API_URL` to the deployed Google Apps Script URL for live tracking.
+- Set `VITE_ADMIN_PASS` only when the coordinator area is needed; it is client-side gating, not real authentication.
+- Keep the video files in `artifacts/freight-demo/public/` available to the deployment upload. They are ignored by git because of their size.
+- Deploy `dist/public` and preserve the SPA fallback in `public/_redirects` so direct page routes work.
+
 Deploy (example using Cloudflare Pages):
 
 ```bash

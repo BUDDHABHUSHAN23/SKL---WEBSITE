@@ -1,7 +1,7 @@
-import { motion, AnimatePresence } from 'framer-motion';
-import { useEffect, useMemo, useState } from 'react';
-import { X, ChevronLeft, ChevronRight, Camera, MapPin } from 'lucide-react';
 import { usePageMeta } from '@/lib/usePageMeta';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Camera, ChevronLeft, ChevronRight, MapPin, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 
 const C = {
   text: '#0A0B14',
@@ -141,9 +141,7 @@ export default function Gallery() {
       if (e.key === 'ArrowRight')
         setOpenId(filtered[(openIndex + 1) % filtered.length]?.id ?? null);
       if (e.key === 'ArrowLeft')
-        setOpenId(
-          filtered[(openIndex - 1 + filtered.length) % filtered.length]?.id ?? null,
-        );
+        setOpenId(filtered[(openIndex - 1 + filtered.length) % filtered.length]?.id ?? null);
     };
     window.addEventListener('keydown', onKey);
     return () => {
@@ -153,7 +151,7 @@ export default function Gallery() {
   }, [openPhoto, openIndex, filtered]);
 
   return (
-    <div style={{ maxWidth: 1280, margin: '0 auto', padding: '60px 40px 100px', width: '100%' }}>
+    <div className="page-container">
       {/* Hero */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -175,8 +173,7 @@ export default function Gallery() {
             marginBottom: 18,
           }}
         >
-          Moments from the{' '}
-          <span className="text-gradient-blue">road & the yard.</span>
+          Moments from the <span className="text-gradient-blue">road & the yard.</span>
         </h1>
         <p style={{ fontSize: 17, lineHeight: 1.7, color: C.mid }}>
           A look at our fleet, warehouses, drivers, and the shipments we move across India every
@@ -270,7 +267,8 @@ export default function Gallery() {
                   cursor: 'pointer',
                   background: '#0A0B14',
                   boxShadow: '0 6px 24px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04)',
-                  transition: 'transform 0.35s cubic-bezier(0.25,0.46,0.45,0.94), box-shadow 0.3s ease',
+                  transition:
+                    'transform 0.35s cubic-bezier(0.25,0.46,0.45,0.94), box-shadow 0.3s ease',
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.transform = 'translateY(-4px)';

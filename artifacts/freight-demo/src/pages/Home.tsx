@@ -1,21 +1,28 @@
-import { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { usePageMeta } from '@/lib/usePageMeta';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   ArrowUpRight,
-  Package,
-  Zap,
-  MapPin,
-  Shield,
-  TrendingUp,
   CheckCircle,
-  Star,
-  FileCheck,
   ChevronLeft,
   ChevronRight,
+  FileCheck,
+  MapPin,
+  Package,
+  Shield,
+  Star,
+  TrendingUp,
+  Zap,
 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
-import { usePageMeta } from '@/lib/usePageMeta';
 
 const NAVY = '#1A1A2E';
 const NAVY2 = '#29488C';
@@ -156,6 +163,7 @@ export default function Home() {
       {/* ── HERO ──────────────────────────────────────────────────────── */}
       <section
         ref={heroRef}
+        className="hero-section"
         style={{
           position: 'relative',
           minHeight: 'calc(100vh - 72px)',
@@ -290,11 +298,8 @@ export default function Home() {
         />
 
         <div
+          className="page-container"
           style={{
-            maxWidth: 1280,
-            margin: '0 auto',
-            padding: '72px 48px 80px',
-            width: '100%',
             position: 'relative',
             zIndex: 2,
           }}
@@ -618,31 +623,23 @@ export default function Home() {
                     >
                       Load Type
                     </label>
-                    <div style={{ position: 'relative' }}>
-                      <select
+                    <Select
+                      value={heroForm.loadType}
+                      onValueChange={(value) => setHeroForm((s) => ({ ...s, loadType: value }))}
+                    >
+                      <SelectTrigger
                         className="glass-select"
-                        value={heroForm.loadType}
-                        onChange={(e) => setHeroForm((s) => ({ ...s, loadType: e.target.value }))}
+                        style={{ height: 46, cursor: 'pointer' }}
                       >
-                        <option>Full Truck Load (FTL)</option>
-                        <option>Part Truck Load (PTL)</option>
-                        <option>Cold Chain</option>
-                        <option>Express Delivery</option>
-                      </select>
-                      <div
-                        style={{
-                          position: 'absolute',
-                          right: 13,
-                          top: '50%',
-                          transform: 'translateY(-50%)',
-                          fontSize: 9,
-                          color: MUTED,
-                          pointerEvents: 'none',
-                        }}
-                      >
-                        ▼
-                      </div>
-                    </div>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Full Truckload (FTL)">Full Truckload (FTL)</SelectItem>
+                        <SelectItem value="Part Truckload (PTL)">Part Truckload (PTL)</SelectItem>
+                        <SelectItem value="Cold Chain">Cold Chain</SelectItem>
+                        <SelectItem value="Express Delivery">Express Delivery</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <button
@@ -813,7 +810,10 @@ export default function Home() {
           zIndex: 10,
         }}
       >
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 0 }}>
+        <div
+          className="home-stats-grid"
+          style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 0 }}
+        >
           {[
             { value: 250, suffix: '+', label: 'Cities Delivered To' },
             { value: 4, suffix: '', label: 'Loading Hubs' },
@@ -875,6 +875,7 @@ export default function Home() {
           </motion.div>
 
           <div
+            className="home-process-grid"
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(4,1fr)',
@@ -1025,7 +1026,10 @@ export default function Home() {
         </motion.div>
 
         {/* Image + service cards grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
+        <div
+          className="home-network-grid"
+          style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}
+        >
           {/* Big image card — FTL */}
           <motion.div
             initial={{ opacity: 0, y: 16 }}

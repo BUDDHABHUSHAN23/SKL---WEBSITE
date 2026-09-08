@@ -5,6 +5,10 @@ your existing "DAILY TRACKING" Google Sheet and exposes a single lookup
 endpoint. When a customer enters a delivery code on the website, only that
 one shipment is returned. The full sheet never leaves Google.
 
+For the operations team, use the [Client Google Sheet Guide](../CLIENT-GOOGLE-SHEET-GUIDE.md).
+It explains how to add shipments, enter daily updates, manage delivery codes,
+and refresh the website data.
+
 ## Why we do it this way
 
 The previous setup fetched the whole CSV in the visitor's browser — anyone

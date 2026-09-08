@@ -413,22 +413,22 @@
 //     </div>
 //   );
 // }
+import { usePageMeta } from '@/lib/usePageMeta';
 import { motion } from 'framer-motion';
 import {
+  ArrowRight,
+  ClipboardCheck,
+  Clock,
   Handshake,
   MapPin,
-  ShieldCheck,
-  Phone,
-  ArrowRight,
-  Truck,
-  ClipboardCheck,
-  PackageCheck,
-  Clock,
-  Warehouse,
   Network,
+  PackageCheck,
+  Phone,
+  ShieldCheck,
+  Truck,
+  Warehouse,
 } from 'lucide-react';
 import { Link } from 'wouter';
-import { usePageMeta } from '@/lib/usePageMeta';
 
 const C = {
   text: '#0A0B14',
@@ -496,7 +496,7 @@ export default function About() {
     'Shree Krishna Logistics is a freight broker based in Navi Mumbai — arranging full-truckload transport across India with a carrier network in Vasai, Bhiwandi, Nashik, and Bhiwadi.',
   );
   return (
-    <div style={{ maxWidth: 1280, margin: '0 auto', padding: '60px 40px 100px', width: '100%' }}>
+    <div className="page-container">
       {/* Hero */}
       <motion.div
         initial={{ opacity: 0, y: 24 }}
@@ -552,58 +552,85 @@ export default function About() {
               borderRadius: 24,
               overflow: 'hidden',
               height: '100%',
-              minHeight: 380,
+              minHeight: 420,
               position: 'relative',
-              background: 'linear-gradient(145deg, #E8EEFF, #D4DAFF)',
-              borderTop: '1px solid rgba(255,255,255,0.95)',
-              borderLeft: '1px solid rgba(255,255,255,0.7)',
-              borderRight: '1px solid rgba(0,0,0,0.05)',
-              borderBottom: '1px solid rgba(0,0,0,0.06)',
-              boxShadow: 'inset 0 1.5px 0 rgba(255,255,255,1), 0 20px 60px rgba(99,102,241,0.12)',
+              background: '#101924',
+              border: '1px solid rgba(255,255,255,0.16)',
+              boxShadow: '0 24px 60px rgba(16,25,36,0.2)',
             }}
           >
-            <div
+            <img
+              src="/about-truck.png"
+              alt="Freight truck travelling on a highway"
               style={{
                 position: 'absolute',
-                top: '20%',
-                left: '20%',
-                width: 200,
-                height: 200,
-                borderRadius: '50%',
-                background: 'radial-gradient(circle, rgba(99,102,241,0.2) 0%, transparent 70%)',
-                filter: 'blur(30px)',
-              }}
-            />
-            <div
-              style={{
-                position: 'absolute',
-                bottom: '20%',
-                right: '15%',
-                width: 160,
-                height: 160,
-                borderRadius: '50%',
-                background: 'radial-gradient(circle, rgba(20,184,166,0.2) 0%, transparent 70%)',
-                filter: 'blur(25px)',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                objectPosition: 'center',
+                opacity: 0.9,
               }}
             />
             <div
               style={{
                 position: 'absolute',
                 inset: 0,
+                background:
+                  'linear-gradient(180deg, rgba(8,15,24,0.18) 0%, rgba(8,15,24,0.02) 40%, rgba(8,15,24,0.88) 100%)',
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                top: 20,
+                left: 20,
+                right: 20,
                 display: 'flex',
+                justifyContent: 'space-between',
                 alignItems: 'center',
-                justifyContent: 'center',
-                padding: 40,
               }}
             >
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: 64, marginBottom: 16 }}>🚛</div>
-                <div style={{ fontSize: 16, fontWeight: 700, color: C.text, marginBottom: 6 }}>
-                  Shree Krishna Logistics
-                </div>
-                <div style={{ fontSize: 13, fontWeight: 600, color: C.mid }}>
-                  Freight broking · Navi Mumbai
-                </div>
+              <span
+                style={{
+                  padding: '7px 11px',
+                  border: '1px solid rgba(255,255,255,0.22)',
+                  borderRadius: 100,
+                  background: 'rgba(8,15,24,0.38)',
+                  color: 'rgba(255,255,255,0.86)',
+                  fontSize: 10,
+                  fontWeight: 700,
+                  letterSpacing: '0.12em',
+                  textTransform: 'uppercase',
+                  backdropFilter: 'blur(10px)',
+                }}
+              >
+                On the road
+              </span>
+              <span style={{ color: 'rgba(255,255,255,0.72)', fontSize: 11, fontWeight: 600 }}>
+                INDIA · 01
+              </span>
+            </div>
+            <div
+              style={{
+                position: 'absolute',
+                left: 20,
+                right: 20,
+                bottom: 20,
+                padding: '16px 18px',
+                border: '1px solid rgba(255,255,255,0.2)',
+                borderRadius: 14,
+                background: 'rgba(8,15,24,0.48)',
+                backdropFilter: 'blur(14px)',
+                WebkitBackdropFilter: 'blur(14px)',
+                color: '#fff',
+              }}
+            >
+              <div style={{ fontSize: 17, fontWeight: 750, marginBottom: 5 }}>
+                Shree Krishna Logistics
+              </div>
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.72)' }}>
+                Freight broking · Navi Mumbai
               </div>
             </div>
           </div>
@@ -864,7 +891,7 @@ export default function About() {
               loading points. That means more trucks to choose from for your route, and no single
               point of failure if one vehicle falls through.
             </p>
-            <div style={{ display: 'flex', gap: 20 }}>
+            <div className="coverage-meta" style={{ display: 'flex', gap: 20 }}>
               <div
                 style={{
                   display: 'flex',

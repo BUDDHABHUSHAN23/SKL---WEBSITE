@@ -52,3 +52,10 @@ Thumbs.db
 artifacts/freight-demo/public/*.mp4
 artifacts/freight-demo/public/*.mov
 artifacts/freight-demo/public/*.webm
+
+# Local and deployment environment values
+artifacts/freight-demo/.env*
+!artifacts/freight-demo/.env.example
+
+# Generated performance reports
+artifacts/freight-demo/lighthouse-*.json
